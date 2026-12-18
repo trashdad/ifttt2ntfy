@@ -1,0 +1,66 @@
+<h1>How it all fits together</h1>
+
+<pre class="mermaid">
+flowchart LR
+    R[New Reddit post] --> T{{IFTTT Reddit trigger<br/>keyword search, about every 5 min}}
+    T -- "match, 35 credits" --> W[IFTTT Webhooks<br/>Make a web request]
+    T -. "no match, 0 credits" .-> X((nothing happens))
+    W -- "HTTPS POST with token" --> N[(ntfy server<br/>topic ift-gpu-3060)]
+    N --> P[Phone app]
+    N --> B[Web app]
+    N -.-> E[Email, optional]
+</pre>
+
+<ul>
+    <li><strong>New Reddit post</strong>: any post that appears anywhere on Reddit; only the ones that match your search matter.</li>
+    <li><strong>IFTTT Reddit trigger</strong>: the watch that runs your keyword search (for example "RTX 3060 12GB") about every 5 minutes and decides whether a post matches.</li>
+    <li><strong>Nothing happens</strong>: posts that do not match the search are ignored and cost nothing.</li>
+    <li><strong>IFTTT Webhooks</strong>: the IFTTT action that makes a web request when the trigger fires — a single HTTPS POST carrying your ntfy server address, your access token and the alert text.</li>
+    <li><strong>ntfy server</strong>: your own small program that receives the POST and stores the message on a topic.</li>
+    <li><strong>Phone app / Web app</strong>: the ntfy apps that read the topic and show you the alert — a push notification on the phone, a message in a browser tab.</li>
+    <li><strong>Email, optional</strong>: ntfy can send a copy of the alert by email when the publisher asks for it (an <code>Email:</code> header or <code>email=</code> parameter); it needs a mail provider set up on the server.</li>
+</ul>
+
+<h2>What Deactivate does</h2>
+
+<pre class="mermaid">
+flowchart TB
+    B[You click Deactivate and confirm] --> D[Dashboard]
+    D -- "1. SSH: deny topic for user ifttt" --> N[ntfy server: alerts stop now]
+    D -- "2. writes job ifttt_disable" --> Q[(Queue)]
+    D -- "3. optional note to topic ift-admin" --> P[Your phone]
+    Q --> C{Who switches the applet off?}
+    C -- "Orchestrator: process the dashboard queue" --> I[IFTTT applet off: credits stop]
+    C -- "You: open the applet link, switch off, Mark done" --> I
+</pre>
+
+<p>Alerts stop at once: the dashboard denies the topic for the ntfy user over SSH, so no message reaches your phone while the applet is still running.</p>
+
+<p>IFTTT keeps spending credits until the applet is switched off. Either the orchestrator processes the dashboard queue and switches it for you, or you open the applet link on ifttt.com, switch it off yourself, and press <strong>Mark done</strong> in the queue.</p>
+
+<p>Reactivate removes the block at once and, if the applet was switched off, queues switching it on again.</p>
+
+<h2>The states of a search</h2>
+
+<pre class="mermaid">
+stateDiagram-v2
+    [*] --> waiting: search added
+    waiting --> active: applet created
+    active --> stopping: Deactivate
+    stopping --> off: applet switched off
+    stopping --> active: Reactivate, job cancelled
+    off --> starting: Reactivate
+    starting --> active: applet switched on
+    starting --> off: Deactivate, job cancelled
+</pre>
+
+<h2>Guides</h2>
+
+<ul>
+    <li><strong>01-ntfy-concepts.md</strong> — ntfy in plain words: topics, users, access, and the server settings that matter.</li>
+    <li><strong>02-ifttt.md</strong> — IFTTT: the part that watches Reddit; what a run costs and how the trigger and action are set up.</li>
+    <li><strong>03-phone.md</strong> — Get alerts on your phone: the ntfy app on Android and iPhone, logging in, and testing.</li>
+    <li><strong>04-web.md</strong> — Get alerts in a browser: reading the same topics in a tab instead of from a pocket.</li>
+    <li><strong>05-email.md</strong> — Email alerts, and making ntfy able to send mail: the four SMTP settings and common faults.</li>
+    <li><strong>06-dashboard.md</strong> — The dashboard itself: what each page does and how to add, deactivate and test searches.</li>
+</ul>
