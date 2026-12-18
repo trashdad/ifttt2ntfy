@@ -1,0 +1,13 @@
+[Unit]
+Description=ifttt2ntfy dashboard
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/ifttt2ntfy
+ExecStart=/usr/bin/python3 -m ntfy_pathway serve
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target
