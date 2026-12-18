@@ -245,7 +245,7 @@ The dashboard is not needed for alerts to arrive. It is the quick way to switch 
 
 1. Follow [Install it on the Linux server](docs/guide/06-dashboard.md#install-it-on-the-linux-server) using the private [settings](#prepare-the-project) and [sender token](#create-the-two-logins). The service log should include `dashboard listening on` followed by the configured address.
 2. On the server, run `systemctl --user status ifttt2ntfy-dashboard`. Look for `active (running)`.
-3. Open the dashboard address from the installation guide and enter the dashboard token created there. Click **Log in** to see **Searches**.
+3. Open the dashboard address from the installation guide and enter the dashboard token created there. If you forget the token, the login page shows a command that prints it. Click **Log in** to see **Searches**.
 4. When a new post matches, look for the [listing title, author and subreddit](#3-what-an-alert-looks-like) on your phone. Tap **Open post** to read the listing on Reddit. On r/hardwareswap, comment publicly before using **Message seller**.
 
 ## 6. Day to day

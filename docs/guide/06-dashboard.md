@@ -94,7 +94,7 @@ Do these steps on the server itself. The service file expects the kit at `~/iftt
 
    What you should see: `active (running)` and the log line `dashboard listening on http://…:7777`.
 
-9. On your phone or computer, open `http://<server address>:7777` and enter the token.
+9. On your phone or computer, open `http://<server address>:7777` and enter the [token from step 3](#install-it-on-the-linux-server). If you forget it, the login page shows a command you can run to print it. Keep the output private.
 
 ## The pages
 
@@ -242,9 +242,9 @@ systemctl --user restart ifttt2ntfy-dashboard
 
 - **Who can reach it:** only devices on your VPN or home network. The dashboard binds to one address (`DASHBOARD_BIND`), never to all interfaces, and **never forward port 7777 on the router**.
 - **The token:** the dashboard token is the password for the pages and for the queue API. At least 24 characters, compared in constant time, and stored in your password manager.
-- **Log out on shared devices:** the **Log out** button ends your session. Sessions last 12 hours and are kept in memory, so they also end when the dashboard restarts.
+- **Log out on shared devices:** After one login, your browser stays logged in for a year, even through browser and server restarts, unless you press **Log out** or the dashboard token changes.
 - **The page is plain HTTP.** There is no certificate on port 7777, so use the VPN address when you are away from home; on the home network the traffic stays at home.
-- **If the token leaks:** make a new one with `python3 -c "import secrets; print(secrets.token_urlsafe(24))"`, put it in the server's `.env` as `DASHBOARD_TOKEN=`, and restart the dashboard. Everyone logged in is logged out; the queue API callers need the new token.
+- **If the token leaks:** make a new one with `python3 -c "import secrets; print(secrets.token_urlsafe(24))"`, put it in the server's `.env` as `DASHBOARD_TOKEN=`, then run `systemctl --user restart ifttt2ntfy-dashboard`. This logs every browser out. Queue API callers need the new token.
 
 ## If something is wrong
 

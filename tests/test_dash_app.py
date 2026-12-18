@@ -57,6 +57,16 @@ class AppTest(DashCase):
     def test_bearer_does_not_open_pages(self):
         self.assertEqual(self.api("GET", "/t/item/abc").status, 303)
 
+    def test_login_page_shows_token_hint(self):
+        self.app.token_hint = 'ssh someone@somehost "grep DASHBOARD_TOKEN /x/.env"'
+        body = self.request("GET", "/login").body
+        self.assertIn("Forgot the token?", body)
+        self.assertIn('class="copy"', body)
+        self.assertIn("ssh someone@somehost &quot;grep DASHBOARD_TOKEN /x/.env&quot;", body)
+
+    def test_login_page_without_hint(self):
+        self.assertNotIn("Forgot the token?", self.request("GET", "/login").body)
+
     def test_login_flow(self):
         self.assertEqual(self.request("GET", "/login").status, 200)
         self.assertEqual(self.request("POST", "/login", b"token=wrong").status, 401)

@@ -60,6 +60,16 @@ class ServerTest(DashCase):
         self.assertEqual((app.root, app.settings.base_url), (self.tmp, "https://ntfy.example.com"))
         self.assertIsNotNone(app.sessions.login(DASH_TOKEN))
 
+    def test_build_app_persists_sessions_and_sets_hint(self):
+        env = self.tmp / ".env"
+        env.write_text("NTFY_BASE_URL=https://ntfy.example.com\nDASHBOARD_TOKEN=" + DASH_TOKEN + "\n",
+                       encoding="utf-8")
+        app = build_app(env, self.tmp, {})
+        app.sessions.login(DASH_TOKEN)
+        self.assertTrue((self.tmp / "state" / "sessions.json").exists())
+        self.assertIn("grep DASHBOARD_TOKEN", app.token_hint)
+        self.assertTrue(app.token_hint.endswith('.env"'))
+
     def test_check_bind_refuses_short_forms_of_all_interfaces(self):
         for bad in ["0", "0.0", "0x0", "000.0.0.0"]:
             with self.assertRaises(ConfigError, msg=bad):

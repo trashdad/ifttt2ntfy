@@ -1,7 +1,9 @@
 """Dashboard HTTP server: serves the App over HTTP with proper request handling."""
 from __future__ import annotations
 
+import getpass
 import ipaddress
+import shlex
 import socket
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -58,9 +60,18 @@ def build_app(env_path: Path, root: Path, environ: Mapping[str, str] | None = No
         raise ConfigError('DASHBOARD_TOKEN must be at least 24 characters; make one with: python3 -c "import secrets; print(secrets.token_urlsafe(24))"')
 
     from ntfy_pathway.dash_auth import Sessions
-    sessions = Sessions(token)
+    sessions = Sessions(token, store=root / "state" / "sessions.json")
+    command = f"grep DASHBOARD_TOKEN {shlex.quote(str(env_path))}"
+    try:
+        command = f"grep DASHBOARD_TOKEN {shlex.quote(str(env_path.resolve()))}"
+        target = f"{getpass.getuser()}@{socket.gethostname()}"
+        # The local shell parses double quotes before the remote shell sees the path.
+        remote = command.translate(str.maketrans({c: "\\" + c for c in '\\"$`'}))
+        token_hint = f'ssh {shlex.quote(target)} "{remote}"'
+    except Exception:
+        token_hint = command
 
-    return App(settings=settings, env=env, root=root, sessions=sessions)
+    return App(settings=settings, env=env, root=root, sessions=sessions, token_hint=token_hint)
 
 
 def make_handler(app: App) -> type[BaseHTTPRequestHandler]:

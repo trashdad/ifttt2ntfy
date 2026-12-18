@@ -78,6 +78,7 @@ class App:
     env: Mapping[str, str]
     root: Path
     sessions: Sessions
+    token_hint: str = ""
     runner: Callable = subprocess.run
     opener: Callable = urllib.request.urlopen
 
@@ -128,9 +129,13 @@ def notify_admin(app: App, text: str) -> bool:
     return True
 
 
-def _login_page(message: str = "") -> Response:
+def _login_page(app: App, message: str = "") -> Response:
     """Return the login page; message is shown when it is not empty."""
     warn = '<p class="warn">' + esc(message) + "</p>" if message else ""
+    hint = ""
+    if app.token_hint:
+        hint = ('<p>Forgot the token? Run this on your computer to see it:</p>'
+                f'<pre class="copy">{esc(app.token_hint)}</pre>')
     body = "".join([
         "<h1>Log in</h1>",
         warn,
@@ -138,8 +143,12 @@ def _login_page(message: str = "") -> Response:
         '<label>Token <input type="password" name="token" autocomplete="off"></label> ',
         '<button type="submit">Log in</button>',
         "</form>",
+        hint,
     ])
-    return Response(body=page("Log in", body, nav=False))
+    html = page("Log in", body, nav=False)
+    if hint:
+        html = html.replace("</style>", ".copy { user-select: all; }</style>", 1)
+    return Response(body=html)
 
 
 def _error(app: App, req: Request, message: str, status: int) -> Response:
@@ -172,12 +181,12 @@ def handle(app: App, req: Request) -> Response:
     if req.method == "GET" and req.path == "/api/health":
         response = json_response({"ok": True})
     elif req.method == "GET" and req.path == "/login":
-        response = _login_page()
+        response = _login_page(app)
     elif req.method == "POST" and req.path == "/login":
         token = req.form().get("token", "")
         sess = app.sessions.login(token)
         if sess is None:
-            response = Response(status=401, body=_login_page("Wrong token").body)
+            response = Response(status=401, body=_login_page(app, "Wrong token").body)
         else:
             response = redirect("/", cookie=session_cookie(sess.sid))
 
