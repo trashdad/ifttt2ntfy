@@ -16,7 +16,7 @@ Rules for any agent, bot or person working in this repo.
 1. Write the test file from the card.
 2. Run the card's test command. It must fail (ImportError or FAIL).
 3. Write the module.
-4. Run the card's test command, then the full suite: `python -m unittest discover -s tests -t . -v`. Both must end with `OK`.
+4. Run the card's test command, then the full suite: `python3 -m unittest discover -s tests -t . -v`. Both must end with `OK`.
 5. Commit with the card's commit command. If the pre-commit hook blocks the commit, remove the leaked value. Never use `--no-verify`.
 6. If a test still fails after three attempts, stop and report the failing output. Do not change the test.
 
@@ -89,12 +89,14 @@ Prefer the [dashboard](docs/guide/06-dashboard.md#install-it-on-the-linux-server
 3. Open the [weekly Reddit preview](docs/guide/02-ifttt.md#writing-a-search) for those subreddits and that query. Count last week's matches before creating the applet.
 4. With the [IFTTT sender token](README.md#create-the-two-logins) in place, run `python3 -m ntfy_pathway render <file>` using the copy's path. Expect JSON with a trigger and an action. **It contains a token. Never commit or paste the rendered output.**
 5. Ask Claude with the IFTTT connector to create the applet by rendering the pathway locally. Look for the applet under **My Applets**. For manual creation, use the steps below instead.
+6. After the applet exists, record it so the dashboard can show and switch it: `python3 -m ntfy_pathway state set <name> --ifttt on --ntfy on --applet-id <applet-id> --applet-url <applet-address> --weekly <count>`. Look for `<name> updated`.
 
 ### By hand in IFTTT
 
 1. Under **If This**, select **Reddit** → **Any new post in subreddit**. Set **Subreddit** and **Search for** from the rendered [trigger fields](docs/guide/02-ifttt.md#the-trigger-field-by-field). Check that **Search for** shows your query.
 2. Under **Then That**, select **Webhooks** → **Make a web request**. Enter **URL**, **Method**, **Content Type**, **Additional Headers** and **Body** from the [action fields](docs/guide/02-ifttt.md#the-action-field-by-field). Check for `POST` and `text/plain`.
 3. Finish the applet in IFTTT. Open it under **My Applets** and check that its switch reads **Connected**.
+4. Record the applet with the `state set` command from step 6 of [By file](#by-file).
 
 ## Recipe: process the dashboard queue
 

@@ -1,8 +1,10 @@
 import json
+import socket
 import threading
 import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 
 from ntfy_pathway.config import ConfigError
 from ntfy_pathway.dash_server import body_length, build_app, check_bind, make_handler, serve
@@ -79,3 +81,33 @@ class ServeCommandTest(CliCase):
             f.write("DASHBOARD_TOKEN=" + DASH_TOKEN + "\nDASHBOARD_BIND=0.0.0.0\n")
         self.assertEqual(self.run_cli("serve"), 2)
         self.assertIn("DASHBOARD_BIND", self.err.getvalue())
+
+    def test_serve_token_hint_says_python3(self):
+        self.assertEqual(self.run_cli("serve"), 2)
+        self.assertIn('make one with: python3 -c "import secrets; print(secrets.token_urlsafe(24))"',
+                      self.err.getvalue())
+
+    def test_serve_prints_listening_only_after_the_socket_opens(self):
+        with Path(self.env).open("a", encoding="utf-8") as f:
+            f.write("DASHBOARD_TOKEN=" + DASH_TOKEN + "\nDASHBOARD_BIND=127.0.0.1\nDASHBOARD_PORT=7777\n")
+        seen = []
+
+        def fake_serve(app, bind, port, *, ready):
+            seen.append(self.out.getvalue())
+            ready()
+            seen.append(self.out.getvalue())
+
+        with mock.patch("ntfy_pathway.cli.serve", fake_serve):
+            self.assertEqual(self.run_cli("serve"), 0)
+        self.assertEqual(seen, ["", "dashboard listening on http://127.0.0.1:7777\n"])
+
+    def test_serve_on_a_busy_port_prints_no_listening_line(self):
+        with socket.socket() as busy:
+            busy.bind(("127.0.0.1", 0))
+            busy.listen()
+            port = busy.getsockname()[1]
+            with Path(self.env).open("a", encoding="utf-8") as f:
+                f.write(f"DASHBOARD_TOKEN={DASH_TOKEN}\nDASHBOARD_BIND=127.0.0.1\nDASHBOARD_PORT={port}\n")
+            self.assertEqual(self.run_cli("serve"), 2)
+        self.assertEqual(self.out.getvalue(), "")
+        self.assertIn(f"cannot listen on 127.0.0.1:{port}: ", self.err.getvalue())

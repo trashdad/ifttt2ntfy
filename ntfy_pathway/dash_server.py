@@ -6,7 +6,7 @@ import socket
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Mapping
+from typing import Callable, Mapping
 
 from ntfy_pathway.config import ConfigError, load_settings, merged_env
 from ntfy_pathway.dash_app import App, Request, handle
@@ -55,7 +55,7 @@ def build_app(env_path: Path, root: Path, environ: Mapping[str, str] | None = No
 
     token = env.get("DASHBOARD_TOKEN", "")
     if len(token) < 24:
-        raise ConfigError('DASHBOARD_TOKEN must be at least 24 characters; make one with: python -c "import secrets; print(secrets.token_urlsafe(24))"')
+        raise ConfigError('DASHBOARD_TOKEN must be at least 24 characters; make one with: python3 -c "import secrets; print(secrets.token_urlsafe(24))"')
 
     from ntfy_pathway.dash_auth import Sessions
     sessions = Sessions(token)
@@ -122,10 +122,12 @@ def make_handler(app: App) -> type[BaseHTTPRequestHandler]:
     return Handler
 
 
-def serve(app: App, bind: str, port: int) -> None:
-    """Start the HTTP server and run forever."""
+def serve(app: App, bind: str, port: int, *, ready: Callable[[], None] | None = None) -> None:
+    """Open the listening socket, call ready() once it is open, then serve forever."""
     try:
         server = ThreadingHTTPServer((bind, port), make_handler(app))
     except OSError as e:
         raise ConfigError(f"cannot listen on {bind}:{port}: {e.strerror or e}") from e
+    if ready is not None:
+        ready()
     server.serve_forever()

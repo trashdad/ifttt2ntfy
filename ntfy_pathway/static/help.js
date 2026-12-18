@@ -1,3 +1,5 @@
-import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
-mermaid.initialize({ startOnLoad: false });
-mermaid.run({ querySelector: ".mermaid" });
+// mermaid.min.js, loaded just before this file, defines the global "mermaid".
+if (window.mermaid) {
+  mermaid.initialize({ startOnLoad: false });
+  mermaid.run({ querySelector: ".mermaid" });
+}

@@ -28,7 +28,7 @@ ntfy needs four settings to send email, plus `NTFY_BASE_URL` must be set:
 
 ## Step 1: see what is wrong
 
-Open the dashboard → **Setup** → **Check ntfy server settings**.
+If the dashboard is installed ([Guide 06](06-dashboard.md)), open it → **Setup** → **Check ntfy server settings**.
 
 The result looks like this:
 
@@ -40,13 +40,13 @@ Email problems found
  - NTFY_SMTP_SENDER_ADDR has no port; it must be host:port, for example ending in :587
 ```
 
-Without the dashboard, check from the command line:
+Without the dashboard, check from the command line. The whole remote command is in double quotes, so the server's shell keeps the `--format` text in one piece:
 
 ```
-ssh root@ntfy-host docker inspect ntfy --format '{{range .Config.Env}}{{println .}}{{end}}' | grep SMTP
+ssh root@ntfy-host "docker inspect ntfy --format '{{range .Config.Env}}{{println .}}{{end}}'" | grep -E '^NTFY_(BASE_URL|SMTP_SENDER_(ADDR|USER|FROM))='
 ```
 
-This prints the password; do not paste the output anywhere.
+This prints the base URL, mail server, login and From address, but not the password. To check that the password is set, run the same command with the last part replaced by `| grep -c '^NTFY_SMTP_SENDER_PASS=.'`: `1` means set, `0` means missing. The output is private; do not paste it anywhere.
 
 ## Step 2: get an app password from your mail provider
 
@@ -72,7 +72,8 @@ Menu names change; search the provider's help for "app password". The From addre
 3. Click the ntfy container's icon → **Edit**.
 4. Find the variable `NTFY_SMTP_SENDER_ADDR` (click "Show more settings" if it is hidden) and set it to `host:587`.
 5. Set the user, password and from variables the same way (use **Add another Path, Port, Variable…** → Config Type "Variable" for one that is missing).
-6. Before step 6, check that `NTFY_AUTH_FILE` points into a mapped path. Then click **Apply**. Unraid recreates the container; users and rules survive because the auth file is on a mapped path.
+6. Check that `NTFY_AUTH_FILE` points into a mapped path (a folder listed among the container's paths), so users and access rules survive.
+7. Click **Apply**. Unraid recreates the container; users and rules survive because the auth file is on a mapped path.
 
 ### Docker Compose
 
@@ -84,11 +85,16 @@ docker compose up -d
 
 ## Step 4: test
 
-Use the dashboard: **Setup** → **Send test email**; or from the command line:
+Both ways publish to topic `ift-admin` with the `ifttt` sender token, so they need [the two logins](../../README.md#create-the-two-logins) made first.
 
-```
-python -m ntfy_pathway send ift-admin "email test" --email you@example.com
-```
+- **Dashboard:** **Setup** → **Send test email**. It sends to the `ALERT_EMAIL` address in the server's `.env`, so set that first (see [Turning email on for a search](#turning-email-on-for-a-search)) and restart the dashboard with `systemctl --user restart ifttt2ntfy-dashboard`.
+- **Command line**, in the project folder, with your own address in place of the example:
+
+  ```
+  python3 -m ntfy_pathway send ift-admin "email test" --email you@example.com
+  ```
+
+  What you should see: `sent <id>`. That only means ntfy accepted the request; it sends the mail in the background.
 
 Check the inbox and the spam folder within a minute.
 

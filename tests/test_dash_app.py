@@ -95,6 +95,11 @@ class AppTest(DashCase):
                          ("DENY", "no-store", "nosniff"))
         self.assertIn("default-src 'self'", h["Content-Security-Policy"])
 
+    def test_csp_allows_only_the_pinned_mermaid_file(self):
+        csp = dict(self.get("/t/item/abc").headers)["Content-Security-Policy"]
+        self.assertIn("script-src 'self' https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js;", csp)
+        self.assertNotIn("https://cdn.jsdelivr.net;", csp)
+
     def test_errors_before_routing_get_security_headers(self):
         for r in [self.post("/t/boom", csrf="wrong"), self.get("/t/nope")]:
             h = dict(r.headers)

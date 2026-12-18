@@ -18,13 +18,17 @@ from .dash_auth import Sessions, bearer_ok, cookie_sid, csrf_ok, session_cookie
 from .dash_html import esc, page
 from .publish import PublishError, send
 
+# The help page loads exactly this one Mermaid file, checked by its SRI hash.
+MERMAID_URL = "https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js"
+MERMAID_SRI = "sha384-EOXBFmc3gx5mb+vn0vPvvGqACToJD24hhacX5Yx+8NUUQrHIle/Qi5Bg9o3zKwW2"
+
 SECURITY_HEADERS: tuple[tuple[str, str], ...] = (
     ("X-Content-Type-Options", "nosniff"),
     ("X-Frame-Options", "DENY"),
     ("Referrer-Policy", "no-referrer"),
     ("Cache-Control", "no-store"),
     ("Content-Security-Policy",
-     "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; "
+     f"default-src 'self'; script-src 'self' {MERMAID_URL}; "
      "style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'"),
 )
 

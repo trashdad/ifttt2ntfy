@@ -14,3 +14,7 @@ class TokenFileTest(TmpCase):
     def test_read_missing_raises(self):
         with self.assertRaisesRegex(ConfigError, "provision"):
             read_token(self.s, "nobody")
+
+    def test_missing_token_hint_says_python3(self):
+        with self.assertRaisesRegex(ConfigError, r"run: python3 -m ntfy_pathway provision nobody --prefix <prefix>$"):
+            read_token(self.s, "nobody")

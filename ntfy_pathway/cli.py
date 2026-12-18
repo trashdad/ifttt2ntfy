@@ -162,8 +162,10 @@ def cmd_serve(args: argparse.Namespace, settings, *, runner, opener, environ) ->
     bind = check_bind(env.get("DASHBOARD_BIND") or "127.0.0.1", env)
     port = int(env.get("DASHBOARD_PORT") or 7777)
 
-    print(f"dashboard listening on http://{bind}:{port}", file=args._stdout)
-    serve(app, bind, port)
+    def ready() -> None:
+        print(f"dashboard listening on http://{bind}:{port}", file=args._stdout, flush=True)
+
+    serve(app, bind, port, ready=ready)
     return 0
 
 

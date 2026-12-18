@@ -18,7 +18,7 @@ What it cannot do is change IFTTT itself: it has no login at IFTTT. It writes a 
 
 ## Install it on the Linux server
 
-Do these steps on the server itself.
+Do these steps on the server itself. The service file expects the kit at `~/ifttt2ntfy`. If you followed the README setup on this same machine in `~/ifttt2ntfy`, skip steps 1 and 2: the kit, `.env`, `secrets/` and `state/` are already there. `state/` exists once you have recorded the applet (the last step of [Connect Reddit to ntfy](../../README.md#connect-reddit-to-ntfy) in the README).
 
 1. Get the kit:
 
@@ -38,7 +38,7 @@ Do these steps on the server itself.
    Then on the server:
 
    ```
-   chmod 600 .env secrets/*
+   cd ~/ifttt2ntfy && chmod 600 .env secrets/*
    ```
 
    What you should see: `.env`, `secrets/` and `state/` are in `~/ifttt2ntfy` and only your user can read them.
@@ -105,12 +105,22 @@ Five pages, all behind the token. The navigation bar at the top reaches all of t
 The home page. One row per search: name and description, subreddits, query, topic, status badge, credits a month, and two links (Open applet, Preview on Reddit). Below the table: the total credit estimate against the monthly budget, the number of jobs waiting, and a link to add a search.
 
 ```
-Searches                                              [ Log out ]
-gpu-3060   r/hardwareswap+homelabsales   topic ift-gpu-3060
-           title:(3060 OR rtx3060) NOT title:ti
-           ● Active    ~1,505 credits/month
-           [ Deactivate ]  [ Send test alert (free) ]  Open applet · Preview on Reddit
-Planned: 1,505 of 8,000 credits a month · 0 jobs waiting
+Searches  Add search  Queue  Setup  Help                  [ Log out ]
+
+Searches
+Name           gpu-3060
+               Used RTX 3060 12GB listings on swap subreddits
+Subreddits     hardwareswap, homelabsales
+Query          title:(3060 OR rtx3060) NOT title:ti
+Topic          ift-gpu-3060
+Status         Active
+Credits/month  1505
+Links          Preview on Reddit · Open applet
+Actions        [ Deactivate ]  [ Send test alert (free) ]
+
+Estimated monthly credits: 1505 / 8000
+0 pending jobs. View queue
+Add a search
 ```
 
 The buttons:

@@ -7,7 +7,7 @@ class StaticTest(DashCase):
         r = self.get("/help")
         self.assertEqual(r.status, 200)
         self.assertEqual(r.body.count('<pre class="mermaid">'), 3)
-        for part in ['<script type="module" src="/static/help.js"></script>', "flowchart LR",
+        for part in ['<script src="/static/help.js"></script>', "flowchart LR",
                      "stateDiagram-v2", "What Deactivate does"]:
             self.assertIn(part, r.body)
 
@@ -22,3 +22,12 @@ class StaticTest(DashCase):
 
     def test_static_needs_login(self):
         self.assertEqual(self.request("GET", "/static/help.js").status, 303)
+
+    def test_help_loads_one_pinned_mermaid_file_with_sri(self):
+        r = self.get("/help")
+        self.assertIn('<script src="https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js" '
+                      'integrity="sha384-EOXBFmc3gx5mb+vn0vPvvGqACToJD24hhacX5Yx+8NUUQrHIle/Qi5Bg9o3zKwW2" '
+                      'crossorigin="anonymous"></script><script src="/static/help.js"></script>', r.body)
+        js = self.get("/static/help.js").body
+        self.assertNotIn("import", js)
+        self.assertNotIn("https://", js)

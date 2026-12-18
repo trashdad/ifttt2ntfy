@@ -4,7 +4,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from ntfy_pathway.dash_app import App, Request, Response, route
+from ntfy_pathway.dash_app import MERMAID_SRI, MERMAID_URL, App, Request, Response, route
 from ntfy_pathway.dash_html import page
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -15,7 +15,8 @@ CONTENT_TYPES = {".js": "text/javascript; charset=utf-8", ".css": "text/css; cha
 def _help(app: App, req: Request, sess) -> Response:
     """Render the illustrated help page with its Mermaid script."""
     body = (STATIC_DIR / "help.html").read_text(encoding="utf-8")
-    body += '<script type="module" src="/static/help.js"></script>'
+    body += (f'<script src="{MERMAID_URL}" integrity="{MERMAID_SRI}" crossorigin="anonymous"></script>'
+             '<script src="/static/help.js"></script>')
     return Response(body=page("Help", body, csrf=sess.csrf))
 
 

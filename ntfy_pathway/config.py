@@ -127,5 +127,5 @@ def read_token(settings: Settings, user: str) -> str:
     token = env.get("NTFY_TOKEN", "")
     if not token:
         raise ConfigError(
-            f"no token for {user}; run: python -m ntfy_pathway provision {user} --prefix <prefix>")
+            f"no token for {user}; run: python3 -m ntfy_pathway provision {user} --prefix <prefix>")
     return token
