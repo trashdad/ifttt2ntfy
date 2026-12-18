@@ -1,11 +1,15 @@
 """Run ntfy admin commands over SSH."""
 from __future__ import annotations
 
+import re
+import secrets
 import shlex
 import subprocess
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Callable, Sequence
 
-from .config import ConfigError, Settings
+from .config import ConfigError, Settings, parse_env_file, token_path, write_token
 
 
 class AdminError(Exception):
@@ -55,3 +59,72 @@ def run_ntfy(
     if result.returncode != 0:
         raise AdminError(result.stderr)
     return output
+
+
+USER_RE = r"^[A-Za-z0-9_-]{1,32}$"
+PREFIX_RE = r"^[a-z0-9_-]{1,40}$"
+
+_TOKEN_RE = re.compile(r"tk_[A-Za-z0-9]+")
+
+
+@dataclass(frozen=True)
+class ProvisionResult:
+    user: str
+    pattern: str
+    permission: str
+    created: bool
+    token_path: Path | None
+    password: str | None
+
+
+def provision(settings: Settings, user: str, prefix: str, *, read: bool = False,
+              rotate: bool = False, runner: Callable = subprocess.run) -> ProvisionResult:
+    """Ensure an ntfy user exists with scoped access and (for writers) a token.
+
+    Writer users (read=False) get a token saved to secrets/<user>.env; reader users
+    (read=True) get no token — a password is returned only for new users and when
+    rotating. Raises ValueError for a user or prefix not matching its regex, before
+    any runner call, and AdminError on remote failure.
+    """
+    if not re.match(USER_RE, user):
+        raise ValueError(f"invalid user name: {user!r}")
+    if not re.match(PREFIX_RE, prefix):
+        raise ValueError(f"invalid topic prefix: {prefix!r}")
+
+    permission = "read-only" if read else "write-only"
+    pattern = f"{prefix}-*"
+
+    listing = run_ntfy(settings, ["user", "list"], runner=runner)
+    exists = re.search(rf"^user {re.escape(user)} \(", listing, re.MULTILINE) is not None
+
+    created = not exists
+    password: str | None = None
+    if exists:
+        if read and rotate:
+            password = secrets.token_urlsafe(24)
+            run_ntfy(settings, ["user", "change-pass", user], password=password, runner=runner)
+    else:
+        password = secrets.token_urlsafe(24)
+        run_ntfy(settings, ["user", "add", "--role=user", user], password=password, runner=runner)
+
+    run_ntfy(settings, ["access", user, pattern, permission], runner=runner)
+
+    if read:
+        return ProvisionResult(user=user, pattern=pattern, permission=permission,
+                               created=created, token_path=None, password=password)
+
+    stored = parse_env_file(token_path(settings, user)).get("NTFY_TOKEN", "")
+    if stored and not rotate:
+        return ProvisionResult(user=user, pattern=pattern, permission=permission,
+                               created=created, token_path=token_path(settings, user),
+                               password=None)
+
+    if rotate and stored:
+        run_ntfy(settings, ["token", "remove", user, stored], runner=runner)
+    out = run_ntfy(settings, ["token", "add", user], runner=runner)
+    match = _TOKEN_RE.search(out)
+    if not match:
+        raise AdminError(f"no token in output of token add {user}")
+    return ProvisionResult(user=user, pattern=pattern, permission=permission,
+                           created=created, token_path=write_token(settings, user, match.group()),
+                           password=None)
