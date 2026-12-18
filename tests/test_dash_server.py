@@ -1,0 +1,71 @@
+import json
+import threading
+import urllib.request
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+from ntfy_pathway.config import ConfigError
+from ntfy_pathway.dash_server import body_length, build_app, check_bind, make_handler
+from tests.helpers import DASH_TOKEN, CliCase, DashCase
+
+
+class ServerTest(DashCase):
+    def start(self):
+        server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(self.app))
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        return f"http://127.0.0.1:{server.server_port}"
+
+    def test_serves_health_over_http(self):
+        with urllib.request.urlopen(self.start() + "/api/health", timeout=5) as r:
+            self.assertEqual((r.status, json.loads(r.read())), (200, {"ok": True}))
+            self.assertEqual(r.headers["X-Frame-Options"], "DENY")
+
+    def test_home_redirects_to_login(self):
+        with urllib.request.urlopen(self.start() + "/", timeout=5) as r:
+            self.assertTrue(r.url.endswith("/login"))
+            self.assertIn(b'name="token"', r.read())
+
+    def test_api_over_http_with_bearer(self):
+        req = urllib.request.Request(self.start() + "/api/queue?status=all",
+                                     headers={"Authorization": "Bearer " + DASH_TOKEN})
+        with urllib.request.urlopen(req, timeout=5) as r:
+            self.assertEqual(json.loads(r.read()), {"jobs": []})
+
+    def test_body_length(self):
+        self.assertEqual((body_length(None), body_length("10"), body_length("65536")), (0, 10, 65536))
+        for bad in ["65537", "-1", "abc"]:
+            with self.assertRaises(ValueError):
+                body_length(bad)
+
+    def test_check_bind(self):
+        self.assertEqual(check_bind("127.0.0.1", {}), "127.0.0.1")
+        self.assertEqual(check_bind("192.0.2.9", {}), "192.0.2.9")
+        for bad in ["", "0.0.0.0", "::", "[::]"]:
+            with self.assertRaises(ConfigError):
+                check_bind(bad, {})
+        self.assertEqual(check_bind("0.0.0.0", {"DASHBOARD_ALLOW_ALL_INTERFACES": "1"}), "0.0.0.0")
+
+    def test_build_app_requires_long_token(self):
+        env = self.tmp / ".env"
+        env.write_text("NTFY_BASE_URL=https://ntfy.example.com\nDASHBOARD_TOKEN=short\n", encoding="utf-8")
+        with self.assertRaisesRegex(ConfigError, "DASHBOARD_TOKEN"):
+            build_app(env, self.tmp, {})
+        env.write_text("NTFY_BASE_URL=https://ntfy.example.com\nDASHBOARD_TOKEN=" + DASH_TOKEN + "\n",
+                       encoding="utf-8")
+        app = build_app(env, self.tmp, {})
+        self.assertEqual((app.root, app.settings.base_url), (self.tmp, "https://ntfy.example.com"))
+        self.assertIsNotNone(app.sessions.login(DASH_TOKEN))
+
+
+class ServeCommandTest(CliCase):
+    def test_serve_refuses_without_token(self):
+        self.assertEqual(self.run_cli("serve"), 2)
+        self.assertIn("DASHBOARD_TOKEN", self.err.getvalue())
+
+    def test_serve_refuses_all_interfaces(self):
+        with Path(self.env).open("a", encoding="utf-8") as f:
+            f.write("DASHBOARD_TOKEN=" + DASH_TOKEN + "\nDASHBOARD_BIND=0.0.0.0\n")
+        self.assertEqual(self.run_cli("serve"), 2)
+        self.assertIn("DASHBOARD_BIND", self.err.getvalue())

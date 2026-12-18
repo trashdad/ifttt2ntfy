@@ -10,9 +10,10 @@ from pathlib import Path
 from typing import Callable, Mapping, Sequence, TextIO
 
 from ntfy_pathway.admin import AdminError, provision
-from ntfy_pathway.config import ConfigError, load_settings, read_token
+from ntfy_pathway.config import ConfigError, load_settings, merged_env, read_token
 from ntfy_pathway.pathway import HOSTILE_SAMPLE, fill, load_pathway, render
 from ntfy_pathway.publish import PublishError, post_raw, send
+from ntfy_pathway.dash_server import build_app, check_bind, serve
 
 WARNING = "warning: output contains a secret token; do not commit or paste it anywhere public"
 
@@ -45,10 +46,12 @@ def _make_parser() -> argparse.ArgumentParser:
 
     p_selftest = sub.add_parser("selftest", help="publish a hostile-titled test message via a pathway")
     p_selftest.add_argument("pathway", metavar="PATHWAY")
+
+    sub.add_parser("serve", help="start the dashboard HTTP server")
     return parser
 
 
-def cmd_send(args: argparse.Namespace, settings, *, runner, opener) -> int:
+def cmd_send(args: argparse.Namespace, settings, *, runner, opener, environ) -> int:
     token = read_token(settings, args.as_user or settings.ifttt_user)
     tags = args.tags.split(",") if args.tags is not None else None
     reply = send(settings, args.topic, args.message, token=token,
@@ -58,7 +61,7 @@ def cmd_send(args: argparse.Namespace, settings, *, runner, opener) -> int:
     return 0
 
 
-def cmd_render(args: argparse.Namespace, settings, *, runner, opener) -> int:
+def cmd_render(args: argparse.Namespace, settings, *, runner, opener, environ) -> int:
     pathway = load_pathway(Path(args.pathway))
     token = read_token(settings, pathway.publisher or settings.ifttt_user)
     data = render(pathway, settings, token)
@@ -71,7 +74,7 @@ def cmd_render(args: argparse.Namespace, settings, *, runner, opener) -> int:
     return 0
 
 
-def cmd_provision(args: argparse.Namespace, settings, *, runner, opener) -> int:
+def cmd_provision(args: argparse.Namespace, settings, *, runner, opener, environ) -> int:
     result = provision(settings, args.user, args.prefix, read=args.read, rotate=args.rotate,
                        runner=runner)
     if args.read:
@@ -87,7 +90,7 @@ def cmd_provision(args: argparse.Namespace, settings, *, runner, opener) -> int:
     return 0
 
 
-def cmd_selftest(args: argparse.Namespace, settings, *, runner, opener) -> int:
+def cmd_selftest(args: argparse.Namespace, settings, *, runner, opener, environ) -> int:
     pathway = load_pathway(Path(args.pathway))
     token = read_token(settings, pathway.publisher or settings.ifttt_user)
     data = render(pathway, settings, token)
@@ -117,8 +120,25 @@ def cmd_selftest(args: argparse.Namespace, settings, *, runner, opener) -> int:
     return 0
 
 
+def cmd_serve(args: argparse.Namespace, settings, *, runner, opener, environ) -> int:
+    env_path = Path(args.env)
+    root = Path(args.root)
+
+    # Build the app
+    app = build_app(env_path, root, environ)
+
+    # Check bind and get port from merged environment
+    env = merged_env(env_path, environ)
+    bind = check_bind(env.get("DASHBOARD_BIND") or "127.0.0.1", env)
+    port = int(env.get("DASHBOARD_PORT") or 7777)
+
+    print(f"dashboard listening on http://{bind}:{port}", file=args._stdout)
+    serve(app, bind, port)
+    return 0
+
+
 _COMMANDS = {"send": cmd_send, "render": cmd_render,
-             "provision": cmd_provision, "selftest": cmd_selftest}
+             "provision": cmd_provision, "selftest": cmd_selftest, "serve": cmd_serve}
 
 
 def main(argv: Sequence[str] | None = None, *,
@@ -137,7 +157,7 @@ def main(argv: Sequence[str] | None = None, *,
         print(f"error: {e}", file=stderr)
         return 2
     try:
-        return _COMMANDS[args.command](args, settings, runner=runner, opener=opener)
+        return _COMMANDS[args.command](args, settings, runner=runner, opener=opener, environ=environ)
     except ConfigError as e:
         print(f"error: {e}", file=stderr)
         return 2

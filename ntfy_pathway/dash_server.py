@@ -1,0 +1,119 @@
+"""Dashboard HTTP server: serves the App over HTTP with proper request handling."""
+from __future__ import annotations
+
+import urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Mapping
+
+from ntfy_pathway.config import ConfigError, load_settings, merged_env
+from ntfy_pathway.dash_app import App, Request, handle
+
+# Import route modules for their side effect
+from ntfy_pathway import dash_searches, dash_new, dash_queue, dash_setup, dash_static  # noqa: F401
+
+MAX_BODY = 65536
+
+
+def body_length(header: str | None) -> int:
+    """Parse Content-Length header; None → 0, ValueError for invalid or too large."""
+    if header is None:
+        return 0
+    try:
+        n = int(header)
+    except ValueError as e:
+        raise ValueError("Content-Length must be a whole number") from e
+    if n < 0:
+        raise ValueError("Content-Length cannot be negative")
+    if n > MAX_BODY:
+        raise ValueError(f"Content-Length {n} exceeds {MAX_BODY}")
+    return n
+
+
+def check_bind(bind: str, env: Mapping[str, str]) -> str:
+    """Validate bind address; ConfigError for all-interfaces unless DASHBOARD_ALLOW_ALL_INTERFACES=1."""
+    if env.get("DASHBOARD_ALLOW_ALL_INTERFACES") == "1":
+        return bind
+    if bind in ("", "0.0.0.0", "::", "[::]"):
+        raise ConfigError("DASHBOARD_BIND must be one address of this server, not all interfaces")
+    return bind
+
+
+def build_app(env_path: Path, root: Path, environ: Mapping[str, str] | None = None) -> App:
+    """Build an App from env file and environment."""
+    env = merged_env(env_path, environ)
+    settings = load_settings(env_path, environ)
+
+    token = env.get("DASHBOARD_TOKEN", "")
+    if len(token) < 24:
+        raise ConfigError('DASHBOARD_TOKEN must be at least 24 characters; make one with: python -c "import secrets; print(secrets.token_urlsafe(24))"')
+
+    from ntfy_pathway.dash_auth import Sessions
+    sessions = Sessions(token)
+
+    return App(settings=settings, env=env, root=root, sessions=sessions)
+
+
+def make_handler(app: App) -> type[BaseHTTPRequestHandler]:
+    """Create a request handler class for the given App."""
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self._handle_request("GET")
+
+        def do_POST(self):
+            self._handle_request("POST")
+
+        def _handle_request(self, method: str):
+            # Parse URL
+            parsed = urllib.parse.urlsplit(self.path)
+            path = parsed.path
+            query = urllib.parse.parse_qs(parsed.query)
+            # Take first value per key
+            query_dict = {k: v[0] for k, v in query.items()}
+
+            # Read body
+            content_length_header = self.headers.get("Content-Length")
+            try:
+                body_len = body_length(content_length_header)
+            except ValueError as e:
+                self.send_response(413)
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(str(e).encode("utf-8"))
+                self.log_message("%s %s 413", method, path)
+                return
+
+            body = self.rfile.read(body_len) if body_len > 0 else b""
+
+            # Lower-case headers
+            headers = {k.lower(): v for k, v in self.headers.items()}
+
+            # Handle request
+            req = Request(method, path, query_dict, headers, body)
+            response = handle(app, req)
+
+            # Send response
+            self.send_response(response.status)
+            self.send_header("Content-Type", response.content_type)
+            body_bytes = response.body.encode("utf-8") if response.body else b""
+            self.send_header("Content-Length", str(len(body_bytes)))
+            for name, value in response.headers:
+                self.send_header(name, value)
+            self.end_headers()
+            if body_bytes:
+                self.wfile.write(body_bytes)
+
+            self.log_message("%s %s %s", method, path, response.status)
+
+        def log_message(self, format, *args):
+            """Override to log only method, path, and status (no query string or headers)."""
+            pass
+
+    return Handler
+
+
+def serve(app: App, bind: str, port: int) -> None:
+    """Start the HTTP server and run forever."""
+    server = ThreadingHTTPServer((bind, port), make_handler(app))
+    server.serve_forever()
