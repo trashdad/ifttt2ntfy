@@ -61,7 +61,7 @@ The ntfy page can run as its own window instead of a tab, which keeps it out of 
 1. Send a test message from the project folder:
 
    ```
-   python -m ntfy_pathway send ift-gpu-3060 "pipeline test" --title "ifttt2ntfy test" --priority 5
+   python3 -m ntfy_pathway send ift-gpu-3060 "pipeline test" --title "ifttt2ntfy test" --priority 5
    ```
 
    What you should see in the terminal:

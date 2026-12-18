@@ -26,7 +26,7 @@ flowchart LR
     N -.-> E[Email, optional]
 ```
 
-- **New Reddit post**: any post that appears anywhere on Reddit; only the ones that match your search matter.
+- **New Reddit post**: a new post in one of the subreddits your search watches (for example r/hardwareswap); only the ones that match your search matter.
 - **IFTTT Reddit trigger**: the watch that runs your keyword search (for example "RTX 3060 12GB") about every 5 minutes and decides whether a post matches.
 - **Nothing happens**: posts that do not match the search are ignored and cost nothing.
 - **IFTTT Webhooks**: the IFTTT action that sends the matching post onward by making an HTTP request.
@@ -96,5 +96,5 @@ sequenceDiagram
     P->>R: You tap Open post
 ```
 
-- **Timings**: IFTTT checks for new matching posts about every 5 minutes on a Pro plan; once IFTTT sends the request, ntfy delivers the notification within seconds, so the whole chain adds roughly five minutes at worst.
+- **Timings**: IFTTT checks for new matching posts about every 5 minutes on a Pro plan; once IFTTT sends the request, ntfy delivers the notification within seconds, so most alerts arrive within about five minutes of the post. IFTTT does not promise this: at busy times its checks can run later.
 - **Cost**: each matching post uses 35 IFTTT credits from your monthly allowance; posts that do not match cost nothing, because the trigger stops before the action runs.

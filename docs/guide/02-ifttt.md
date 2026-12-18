@@ -71,7 +71,7 @@ In the URL, the title is written `<<<{{Title}}>>>`. The angle brackets tell IFTT
 You never type these fields by hand. This command prints every field of an applet, the token included:
 
 ```
-python -m ntfy_pathway render pathways/<name>.toml
+python3 -m ntfy_pathway render pathways/<name>.toml
 ```
 
 Treat its output as a secret: never paste it into a public place or commit it.

@@ -18,12 +18,12 @@ ntfy is a message relay you run yourself: something sends a short message to a n
 
 ## Try it once
 
-Publishing is a plain HTTP request, so you can test it two ways. Both use the `ifttt` user's token, which `python -m ntfy_pathway provision ifttt --prefix ift` saves in `secrets/ifttt.env` (the kit's `send` command reads it from there). Run the commands in the project folder. A notification appears only on a phone or browser already subscribed to `ift-gpu-3060` ([Guide 03](03-phone.md), [Guide 04](04-web.md)); until then, the terminal output shows that the server accepted the message.
+Publishing is a plain HTTP request, so you can test it two ways. Both use the `ifttt` user's token, which `python3 -m ntfy_pathway provision ifttt --prefix ift` saves in `secrets/ifttt.env` (the kit's `send` command reads it from there). Run the commands in the project folder. A notification appears only on a phone or browser already subscribed to `ift-gpu-3060` ([Guide 03](03-phone.md), [Guide 04](04-web.md)); until then, the terminal output shows that the server accepted the message.
 
 1. With the kit's own command:
 
    ```
-   python -m ntfy_pathway send ift-gpu-3060 "It works" --title "Hello"
+   python3 -m ntfy_pathway send ift-gpu-3060 "It works" --title "Hello"
    ```
 
    What you should see: the terminal prints `sent <id>`, and a subscribed phone shows a notification titled "Hello".

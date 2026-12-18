@@ -2,6 +2,14 @@
 
 This guide gets deal alerts onto your phone, on Android or iPhone, for readers who have never used ntfy. The ntfy app is what shows the alerts; [Guide 01](01-ntfy-concepts.md) explains what ntfy is. You need your ntfy server address — the address you reach the server at, for example `https://ntfy.example.com`.
 
+## What must be in place first
+
+This guide assumes three things are ready. If one is missing, do it first:
+
+1. **Python 3.11 or newer.** Check with `python3 --version`.
+2. **The settings file.** In the project folder, copy `.env.example` to `.env` and fill in each value. The commands below read it.
+3. **SSH from this computer to the ntfy server.** `provision` runs ntfy's admin commands on the server over SSH, using `NTFY_SSH_TARGET` from `.env`. Check with `ssh <your NTFY_SSH_TARGET> true`: it must finish without asking for a password.
+
 ## Before you start: get a login
 
 Your server is set to refuse everyone who is not logged in, so the phone needs its own login. Create the `phone` user once, in the project folder:
@@ -9,7 +17,7 @@ Your server is set to refuse everyone who is not logged in, so the phone needs i
 1. Run:
 
    ```
-   python -m ntfy_pathway provision phone --prefix ift --read
+   python3 -m ntfy_pathway provision phone --prefix ift --read
    ```
 
    What you should see: one line printed, shaped like
@@ -22,7 +30,7 @@ Your server is set to refuse everyone who is not logged in, so the phone needs i
 
 2. Copy that password into your password manager now, before you close the terminal. The command never shows it again.
 
-This login is read-only over every topic starting `ift-`, which is exactly what a phone needs: it may read the alerts but nothing else. If you ever lose the password or want a fresh one, run the same command with `--rotate` added (`python -m ntfy_pathway provision phone --prefix ift --read --rotate`); it prints a new password the same way.
+This login is read-only over every topic starting `ift-`, which is exactly what a phone needs: it may read the alerts but nothing else. If you ever lose the password or want a fresh one, run the same command with `--rotate` added (`python3 -m ntfy_pathway provision phone --prefix ift --read --rotate`); it prints a new password the same way.
 
 ## Android
 
@@ -84,7 +92,7 @@ Alerts are instant on iPhone because the server wakes the app through the public
 1. Send a test message from the project folder:
 
    ```
-   python -m ntfy_pathway send ift-gpu-3060 "pipeline test" --title "ifttt2ntfy test" --priority 5
+   python3 -m ntfy_pathway send ift-gpu-3060 "pipeline test" --title "ifttt2ntfy test" --priority 5
    ```
 
    What you should see in the terminal:
