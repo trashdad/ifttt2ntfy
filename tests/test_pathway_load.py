@@ -38,3 +38,24 @@ class LoadPathwayTest(TmpCase):
         p = load_pathway(f)
         self.assertEqual((p.description, p.tags, p.email, p.title_in, p.publisher),
                          ("", (), False, "url", None))
+
+    def test_load_broken_files_raise_value_error(self):
+        base = 'name = "min"\ntopic = "ift-min"\nsubreddits = ["test"]\nquery = "title:x"\npriority = 3\n'
+        cases = {
+            "missing.toml": (base.replace('name = "min"\n', ""), "name: missing"),
+            "subs-int.toml": (base.replace('["test"]', "5"), "subreddits:"),
+            "query-int.toml": (base.replace('"title:x"', "5"), "query:"),
+            "tags-str.toml": (base + 'tags = "x"\n', "tags:"),
+            "email-str.toml": (base + 'email = "yes"\n', "email:"),
+        }
+        for fname, (text, start) in cases.items():
+            f = self.tmp / fname
+            f.write_text(text, encoding="utf-8")
+            with self.assertRaises(ValueError, msg=fname) as cm:
+                load_pathway(f)
+            self.assertTrue(str(cm.exception).startswith(start), f"{fname}: {cm.exception}")
+
+    def test_load_directory_raises_value_error(self):
+        with self.assertRaises(ValueError) as cm:
+            load_pathway(self.tmp)
+        self.assertIn(str(self.tmp), str(cm.exception))

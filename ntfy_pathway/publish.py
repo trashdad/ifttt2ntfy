@@ -39,13 +39,19 @@ def post_raw(url: str, body: str, headers: Mapping[str, str], *,
 
     try:
         resp = opener(req, timeout=timeout)
+        raw = resp.read()
     except urllib.error.HTTPError as e:
         resp_body = e.read().decode("utf-8", errors="replace") if e.fp else ""
         raise PublishError(e.code, resp_body) from e
     except urllib.error.URLError as e:
         raise PublishError(0, str(e)) from e
+    except OSError as e:
+        raise PublishError(0, str(e) or type(e).__name__) from e
 
-    return json.loads(resp.read().decode("utf-8"))
+    try:
+        return json.loads(raw.decode("utf-8"))
+    except ValueError as e:
+        raise PublishError(getattr(resp, "status", 0), "reply is not JSON") from e
 
 
 def send(settings: Settings, topic: str, message: str, *,

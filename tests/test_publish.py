@@ -53,3 +53,26 @@ class PublishTest(TmpCase):
         with self.assertRaises(PublishError) as cm:
             send(self.s, "ift-test", "x", token="t", opener=down)
         self.assertEqual(cm.exception.status, 0)
+
+    def test_timeout_is_publish_error(self):
+        def slow(req, timeout=None):
+            raise TimeoutError("timed out")
+        with self.assertRaises(PublishError) as cm:
+            send(self.s, "ift-test", "x", token="t", opener=slow)
+        self.assertEqual(cm.exception.status, 0)
+        self.assertIn("timed out", str(cm.exception))
+
+    def test_read_timeout_is_publish_error(self):
+        class SlowBody:
+            def read(self):
+                raise TimeoutError("timed out")
+        with self.assertRaises(PublishError) as cm:
+            send(self.s, "ift-test", "x", token="t", opener=lambda req, timeout=None: SlowBody())
+        self.assertEqual(cm.exception.status, 0)
+
+    def test_non_json_reply_is_publish_error(self):
+        def html(req, timeout=None):
+            return io.BytesIO(b"<html>502 Bad Gateway</html>")
+        with self.assertRaises(PublishError) as cm:
+            send(self.s, "ift-test", "x", token="t", opener=html)
+        self.assertIn("reply is not JSON", str(cm.exception))

@@ -60,8 +60,44 @@ def validate_pathway(p: Pathway) -> Pathway:
 
 def load_pathway(path: Path) -> Pathway:
     """Load a pathway from a TOML file and validate it."""
-    with open(path, "rb") as f:
-        data = tomllib.load(f)
+    try:
+        with open(path, "rb") as f:
+            data = tomllib.load(f)
+    except FileNotFoundError:
+        raise
+    except OSError as e:
+        raise ValueError(f"{path}: {e.strerror}")
+
+    # Check required keys exist
+    for key in ["name", "topic", "subreddits", "query", "priority"]:
+        if key not in data:
+            raise ValueError(f"{key}: missing")
+
+    # Type checks before building Pathway
+    for key in ["name", "topic", "query", "title_in"]:
+        if key in data and not isinstance(data[key], str):
+            if key == "title_in":
+                raise ValueError(f"{key}: must be a string")
+            raise ValueError(f"{key}: must be a string")
+
+    if "description" in data and not isinstance(data["description"], str):
+        raise ValueError("description: must be a string")
+
+    if "subreddits" in data:
+        subs = data["subreddits"]
+        if not isinstance(subs, list) or not all(isinstance(s, str) for s in subs):
+            raise ValueError("subreddits: must be a list of strings")
+
+    if "tags" in data:
+        tags = data["tags"]
+        if not isinstance(tags, list) or not all(isinstance(t, str) for t in tags):
+            raise ValueError("tags: must be a list of strings")
+
+    if "email" in data and not isinstance(data["email"], bool):
+        raise ValueError("email: must be true or false")
+
+    if "publisher" in data and data["publisher"] is not None and not isinstance(data["publisher"], str):
+        raise ValueError("publisher: must be a string")
 
     return validate_pathway(Pathway(
         name=data["name"],
