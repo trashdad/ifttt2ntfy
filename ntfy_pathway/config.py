@@ -45,7 +45,7 @@ def parse_env_file(path: Path) -> dict[str, str]:
     if not path.exists():
         return {}
     result: dict[str, str] = {}
-    with open(path, encoding="utf-8") as f:
+    with open(path, encoding="utf-8-sig") as f:
         for line in f:
             line = line.strip()
             if not line or line.startswith("#"):
@@ -87,10 +87,10 @@ def load_settings(env_path: Path = Path(".env"), environ: Mapping[str, str] | No
     ssh_target = env.get("NTFY_SSH_TARGET", "")
     alert_email = env.get("ALERT_EMAIL", "")
 
-    container = env.get("NTFY_CONTAINER", "ntfy")
-    ifttt_user = env.get("NTFY_IFTTT_USER", "ifttt")
-    phone_user = env.get("NTFY_PHONE_USER", "phone")
-    secrets_dir = Path(env.get("SECRETS_DIR", "secrets"))
+    container = env.get("NTFY_CONTAINER") or "ntfy"
+    ifttt_user = env.get("NTFY_IFTTT_USER") or "ifttt"
+    phone_user = env.get("NTFY_PHONE_USER") or "phone"
+    secrets_dir = Path(env.get("SECRETS_DIR") or "secrets")
 
     return Settings(
         base_url=base_url,

@@ -20,6 +20,11 @@ class ParseEnvTest(TmpCase):
         self.assertEqual(tuple(parse_env_file(Path(".env.example"))), KNOWN_KEYS)
         self.assertEqual(len(KNOWN_KEYS), 15)
 
+    def test_parse_env_file_with_bom(self):
+        p = self.tmp / "bom.env"
+        p.write_bytes(b"\xef\xbb\xbfNTFY_BASE_URL=https://ntfy.example.com\n")
+        self.assertEqual(parse_env_file(p), {"NTFY_BASE_URL": "https://ntfy.example.com"})
+
 
 class LoadSettingsTest(TmpCase):
     def test_defaults_and_trailing_slash(self):
@@ -51,3 +56,9 @@ class LoadSettingsTest(TmpCase):
         p.write_text("DASHBOARD_PORT=7777\nNTFY_BASE_URL=https://a.example.com\n", encoding="utf-8")
         self.assertEqual(merged_env(p, {"NTFY_BASE_URL": "https://b.example.com", "PATH": "/usr/bin"}),
                          {"DASHBOARD_PORT": "7777", "NTFY_BASE_URL": "https://b.example.com"})
+
+    def test_blank_values_use_defaults(self):
+        s = load_settings(self.tmp / "nope.env", {"NTFY_BASE_URL": "https://ntfy.example.com",
+            "SECRETS_DIR": "", "NTFY_CONTAINER": "", "NTFY_IFTTT_USER": "", "NTFY_PHONE_USER": ""})
+        self.assertEqual(s.secrets_dir, Path("secrets"))
+        self.assertEqual((s.container, s.ifttt_user, s.phone_user), ("ntfy", "ifttt", "phone"))

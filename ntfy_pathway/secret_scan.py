@@ -22,7 +22,6 @@ SAFE_VALUES: frozenset[str] = frozenset({
 })
 
 _URL_KEYS = ("NTFY_BASE_URL", "DASHBOARD_URL", "NTFY_HOST_ADMIN_URL")
-_OTHER_KEYS = ("NTFY_SSH_TARGET", "ALERT_EMAIL", "DASHBOARD_TOKEN", "DASHBOARD_BIND")
 
 
 def blocked_values(env: Mapping[str, str]) -> dict[str, str]:
@@ -93,18 +92,23 @@ def main(argv: Sequence[str] | None = None, *, cwd: Path | None = None,
 
     # Determine which files to scan
     all_mode = "--all" in argv
-    if all_mode:
-        result = subprocess.run(
-            ["git", "ls-files"],
-            cwd=cwd, capture_output=True, text=True, check=True
-        )
-        files = [f.strip() for f in result.stdout.split("\n") if f.strip()]
-    else:
-        result = subprocess.run(
-            ["git", "diff", "--cached", "--name-only", "--diff-filter=ACM"],
-            cwd=cwd, capture_output=True, text=True, check=True
-        )
-        files = [f.strip() for f in result.stdout.split("\n") if f.strip()]
+    try:
+        if all_mode:
+            result = subprocess.run(
+                ["git", "ls-files", "-z"],
+                cwd=cwd, capture_output=True, check=True
+            )
+        else:
+            result = subprocess.run(
+                ["git", "diff", "--cached", "--name-only", "-z", "--diff-filter=ACMRT"],
+                cwd=cwd, capture_output=True, check=True
+            )
+    except subprocess.CalledProcessError as e:
+        first_line = e.stderr.split(b"\n")[0].decode("utf-8", errors="replace") if e.stderr else ""
+        print(f"secret scan: git failed: {first_line}", file=out)
+        return 1
+
+    files = [p for p in result.stdout.decode("utf-8", "surrogateescape").split("\0") if p]
 
     # Scan each file
     leaks: list[tuple[str, str]] = []
@@ -120,13 +124,13 @@ def main(argv: Sequence[str] | None = None, *, cwd: Path | None = None,
                     cwd=cwd, capture_output=True, check=True
                 )
                 text = result.stdout.decode("utf-8", errors="replace")
-            
+
             file_leaks = find_leaks(text, blocked)
             for label in file_leaks:
                 leaks.append((fpath, label))
         except (OSError, subprocess.CalledProcessError):
-            # Skip files that can't be read
-            pass
+            # Report unreadable files as problems
+            leaks.append((fpath, "unreadable"))
 
     # Output results
     for path, label in leaks:
@@ -135,7 +139,7 @@ def main(argv: Sequence[str] | None = None, *, cwd: Path | None = None,
     if leaks:
         print(f"secret scan: {len(leaks)} problem(s); commit blocked", file=out)
         return 1
-    
+
     return 0
 
 
