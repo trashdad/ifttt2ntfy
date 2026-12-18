@@ -31,3 +31,39 @@ class StaticTest(DashCase):
         js = self.get("/static/help.js").body
         self.assertNotIn("import", js)
         self.assertNotIn("https://", js)
+
+
+class GuideTest(DashCase):
+    def setUp(self):
+        super().setUp()
+        guides = self.tmp / "docs" / "guide"
+        guides.mkdir(parents=True)
+        (guides / "03-phone.md").write_text("# Phone\n", encoding="utf-8")
+        (self.tmp / "README.md").write_text("# Readme\n", encoding="utf-8")
+
+    def test_guide_served_as_text(self):
+        r = self.get("/guides/03-phone.md")
+        self.assertEqual(r.status, 200)
+        self.assertTrue(r.content_type.startswith("text/plain"))
+        self.assertEqual(r.body, "# Phone\n")
+
+    def test_readme_served(self):
+        r = self.get("/guides/README.md")
+        self.assertEqual(r.status, 200)
+        self.assertEqual(r.body, "# Readme\n")
+
+    def test_guide_rejects_bad_names(self):
+        guides = self.tmp / "docs" / "guide"
+        for name in ["03-phone.txt", ".env"]:
+            (guides / name).write_text("private", encoding="utf-8")
+        for path in ["/guides/..%2fREADME.md", "/guides/../README.md", "/guides/03-phone.txt",
+                     "/guides/99-missing.md", "/guides/.env"]:
+            self.assertEqual(self.get(path).status, 404, path)
+
+    def test_guide_needs_login(self):
+        r = self.request("GET", "/guides/03-phone.md")
+        self.assertEqual(r.status, 303)
+        self.assertIn(("Location", "/login"), r.headers)
+
+    def test_help_links_guides(self):
+        self.assertIn('href="/guides/', self.get("/help").body)

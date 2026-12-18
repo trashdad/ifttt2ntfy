@@ -44,7 +44,7 @@ def _setup_page(app: App, req: Request, sess) -> Response:
         "<h2>ntfy server settings</h2>",
         post_button("/setup/check-server", "Check ntfy server settings", csrf),
         "<p>These are set where the ntfy container is defined, not in this kit. "
-        "See the email guide (docs/guide/05-email.md) for how to change one.</p>",
+        "See the email guide (<a href=\"/guides/05-email.md\">docs/guide/05-email.md</a>) for how to change one.</p>",
     ])
 
     # Section 4: Email
@@ -57,7 +57,7 @@ def _setup_page(app: App, req: Request, sess) -> Response:
     body = "".join([
         "<h1>Setup</h1>",
         "<h2>Quick links</h2>",
-        quick_links,
+        f'<div class="quick-links">{quick_links}</div>',
         env_section,
         server_section,
         email_section,
@@ -115,7 +115,7 @@ def _test_email(app: App, req: Request, sess) -> Response:
         "<h1>Test email sent</h1>",
         "<p>ntfy accepted the request. Check your inbox and spam folder within a minute. "
         "ntfy sends mail in the background, so a wrong mail setting does not show here: "
-        "if nothing arrives, press Check ntfy server settings and read docs/guide/05-email.md.</p>",
+        "if nothing arrives, press Check ntfy server settings and read <a href=\"/guides/05-email.md\">docs/guide/05-email.md</a>.</p>",
         '<a href="/setup">Back to setup</a>',
     ])
     return Response(body=page("Test email", body, csrf=csrf, nav=False))

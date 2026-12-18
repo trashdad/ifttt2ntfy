@@ -20,6 +20,20 @@ def _help(app: App, req: Request, sess) -> Response:
     return Response(body=page("Help", body, csrf=sess.csrf))
 
 
+@route("GET", r"/guides/([0-9]{2}-[a-z0-9-]+\.md|README\.md)")
+def _guide(app: App, req: Request, sess, name: str) -> Response:
+    """Serve the README or a numbered guide as plain Markdown source."""
+    directory = app.root if name == "README.md" else app.root / "docs" / "guide"
+    path = directory / name
+    try:
+        if path.is_symlink() or not path.is_file():
+            raise KeyError(name)
+        content = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise KeyError(name) from exc
+    return Response(body=content, content_type="text/plain; charset=utf-8")
+
+
 @route("GET", "/static/([A-Za-z0-9_.-]+)")
 def _static(app: App, req: Request, sess, name: str) -> Response:
     """Serve one .js or .css file from the static directory; nothing else."""

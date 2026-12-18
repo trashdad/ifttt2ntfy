@@ -12,6 +12,12 @@ from collections.abc import Mapping, Sequence
 STYLE = """
 :root { color-scheme: light dark; }
 body { font-family: system-ui, sans-serif; max-width: 60rem; margin: 0 auto; padding: 1rem; }
+nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; align-items: center; }
+.quick-links { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+a, button { display: inline-block; padding: 0.25rem 0.4rem; }
+:is(p, li, td, form) > :is(a, button) + :is(a, button) { margin-inline-start: 0.75rem; }
+td form + form, main > form + a { margin-top: 0.75rem; }
+li:has(a) { line-height: 1.8; }
 table { border-collapse: collapse; width: 100%; }
 th, td { border: 1px solid #888; padding: 0.4rem 0.6rem; text-align: left; }
 .badge { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 0.5rem; font-size: 0.85rem; }
