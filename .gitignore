@@ -1,0 +1,9 @@
+.env
+secrets/
+out/
+state/
+local/
+.claude/
+__pycache__/
+*.pyc
+.venv/
