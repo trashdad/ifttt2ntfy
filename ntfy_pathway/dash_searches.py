@@ -92,6 +92,26 @@ def _result_page(title: str, lines, csrf: str) -> Response:
     return Response(body=page(title, body, csrf=csrf, nav=False))
 
 
+def _toggle_lines(app: App, pathway, result, *, label: str, switched: str) -> list[str]:
+    """Build the result lines shared by the deactivate and reactivate handlers."""
+    lines = []
+    if result.ntfy_ok:
+        lines.append("The ntfy step succeeded.")
+    else:
+        lines.append(f"Could not reach the ntfy server: {esc(result.ntfy_error)}")
+        lines.append(f"Press {label} again to retry.")
+
+    if result.job_id:
+        lines.append(f"Job id: {esc(result.job_id)}")
+
+    lines.append(f"IFTTT still spends credits until the applet is switched {switched}")
+    entry = get_entry(load_state(app.state_path), pathway.name)
+    applet_url = entry["applet_url"] or APPLET_DEFAULT_URL
+    lines.append(f'<a href="{esc(applet_url)}">Open applet</a>')
+    lines.append('<a href="/queue">View queue</a>')
+    return lines
+
+
 @route("POST", r"/searches/([a-z0-9-]+)/deactivate")
 def _deactivate(app: App, req: Request, sess, name: str) -> Response:
     """Deactivate a search: deny the topic and queue an IFTTT disable job."""
@@ -126,22 +146,7 @@ def _deactivate(app: App, req: Request, sess, name: str) -> Response:
     if result.job_id:
         notify_admin(app, f"Deactivation queued for {pathway.name}: job {result.job_id}")
 
-    lines = []
-    if result.ntfy_ok:
-        lines.append("The ntfy step succeeded.")
-    else:
-        lines.append(f"Could not reach the ntfy server: {esc(result.ntfy_error)}")
-        lines.append("Press Deactivate again to retry.")
-
-    if result.job_id:
-        lines.append(f"Job id: {esc(result.job_id)}")
-
-    lines.append("IFTTT still spends credits until the applet is switched off")
-    entry = get_entry(load_state(app.state_path), pathway.name)
-    applet_url = entry["applet_url"] or APPLET_DEFAULT_URL
-    lines.append(f'<a href="{esc(applet_url)}">Open applet</a>')
-    lines.append(f'<a href="/queue">View queue</a>')
-
+    lines = _toggle_lines(app, pathway, result, label="Deactivate", switched="off")
     return _result_page(f"Deactivate {pathway.name}", lines, csrf)
 
 
@@ -177,22 +182,7 @@ def _reactivate(app: App, req: Request, sess, name: str) -> Response:
     if result.job_id:
         notify_admin(app, f"Reactivation queued for {pathway.name}: job {result.job_id}")
 
-    lines = []
-    if result.ntfy_ok:
-        lines.append("The ntfy step succeeded.")
-    else:
-        lines.append(f"Could not reach the ntfy server: {esc(result.ntfy_error)}")
-        lines.append("Press Reactivate again to retry.")
-
-    if result.job_id:
-        lines.append(f"Job id: {esc(result.job_id)}")
-
-    lines.append("IFTTT still spends credits until the applet is switched on")
-    entry = get_entry(load_state(app.state_path), pathway.name)
-    applet_url = entry["applet_url"] or APPLET_DEFAULT_URL
-    lines.append(f'<a href="{esc(applet_url)}">Open applet</a>')
-    lines.append(f'<a href="/queue">View queue</a>')
-
+    lines = _toggle_lines(app, pathway, result, label="Reactivate", switched="on")
     return _result_page(f"Reactivate {pathway.name}", lines, csrf)
 
 
