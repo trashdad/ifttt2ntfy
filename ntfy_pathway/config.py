@@ -101,3 +101,31 @@ def load_settings(env_path: Path = Path(".env"), environ: Mapping[str, str] | No
         alert_email=alert_email or None,
         secrets_dir=secrets_dir,
     )
+
+
+def token_path(settings: Settings, user: str) -> Path:
+    """Path of the token file for a user."""
+    return settings.secrets_dir / f"{user}.env"
+
+
+def write_token(settings: Settings, user: str, token: str) -> Path:
+    """Write NTFY_TOKEN=<token> to the user's token file, mode 0600."""
+    path = token_path(settings, user)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(f"NTFY_TOKEN={token}\n")
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+    return path
+
+
+def read_token(settings: Settings, user: str) -> str:
+    """Read the user's token from the token file. Missing file or key raises ConfigError."""
+    env = parse_env_file(token_path(settings, user))
+    token = env.get("NTFY_TOKEN", "")
+    if not token:
+        raise ConfigError(
+            f"no token for {user}; run: python -m ntfy_pathway provision {user} --prefix <prefix>")
+    return token
