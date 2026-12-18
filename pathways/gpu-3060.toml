@@ -1,0 +1,10 @@
+name = "gpu-3060"
+description = "Used RTX 3060 12GB listings on swap subreddits"
+topic = "ift-gpu-3060"
+subreddits = ["hardwareswap", "homelabsales"]
+# Reddit search syntax, applied by IFTTT before any credits are spent.
+query = "title:(3060 OR rtx3060) NOT title:ti"
+priority = 5
+tags = ["rotating_light"]
+email = false
+title_in = "url"
