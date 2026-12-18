@@ -5,7 +5,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 from ntfy_pathway.config import ConfigError
-from ntfy_pathway.dash_server import body_length, build_app, check_bind, make_handler
+from ntfy_pathway.dash_server import body_length, build_app, check_bind, make_handler, serve
 from tests.helpers import DASH_TOKEN, CliCase, DashCase
 
 
@@ -57,6 +57,16 @@ class ServerTest(DashCase):
         app = build_app(env, self.tmp, {})
         self.assertEqual((app.root, app.settings.base_url), (self.tmp, "https://ntfy.example.com"))
         self.assertIsNotNone(app.sessions.login(DASH_TOKEN))
+
+    def test_check_bind_refuses_short_forms_of_all_interfaces(self):
+        for bad in ["0", "0.0", "0x0", "000.0.0.0"]:
+            with self.assertRaises(ConfigError, msg=bad):
+                check_bind(bad, {})
+        self.assertEqual(check_bind("0", {"DASHBOARD_ALLOW_ALL_INTERFACES": "1"}), "0")
+
+    def test_serve_reports_bind_failure_in_one_line(self):
+        with self.assertRaisesRegex(ConfigError, r"^cannot listen on 192\.0\.2\.9:7777: "):
+            serve(self.app, "192.0.2.9", 7777)
 
 
 class ServeCommandTest(CliCase):

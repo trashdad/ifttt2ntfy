@@ -1,6 +1,8 @@
 """Dashboard HTTP server: serves the App over HTTP with proper request handling."""
 from __future__ import annotations
 
+import ipaddress
+import socket
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -34,8 +36,15 @@ def check_bind(bind: str, env: Mapping[str, str]) -> str:
     """Validate bind address; ConfigError for all-interfaces unless DASHBOARD_ALLOW_ALL_INTERFACES=1."""
     if env.get("DASHBOARD_ALLOW_ALL_INTERFACES") == "1":
         return bind
-    if bind in ("", "0.0.0.0", "::", "[::]"):
-        raise ConfigError("DASHBOARD_BIND must be one address of this server, not all interfaces")
+    message = "DASHBOARD_BIND must be one address of this server, not all interfaces"
+    if bind.strip() in ("", "0.0.0.0", "::", "[::]"):
+        raise ConfigError(message)
+    try:
+        infos = socket.getaddrinfo(bind, None, socket.AF_INET, socket.SOCK_STREAM)
+    except (socket.gaierror, UnicodeError) as e:
+        raise ConfigError(f"DASHBOARD_BIND {bind!r} is not an IPv4 address or host name of this server") from e
+    if any(ipaddress.ip_address(info[4][0]).is_unspecified for info in infos):
+        raise ConfigError(message)
     return bind
 
 
@@ -115,5 +124,8 @@ def make_handler(app: App) -> type[BaseHTTPRequestHandler]:
 
 def serve(app: App, bind: str, port: int) -> None:
     """Start the HTTP server and run forever."""
-    server = ThreadingHTTPServer((bind, port), make_handler(app))
+    try:
+        server = ThreadingHTTPServer((bind, port), make_handler(app))
+    except OSError as e:
+        raise ConfigError(f"cannot listen on {bind}:{port}: {e.strerror or e}") from e
     server.serve_forever()

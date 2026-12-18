@@ -68,6 +68,12 @@ class SearchesTest(DashCase):
         self.assertEqual(self.remote(), ["docker exec ntfy ntfy access --reset ifttt ift-gpu-3060"])
         self.assertEqual(self.state(), ("on", "pending_on"))
 
+    def test_reactivate_result_does_not_say_credits_are_still_spent(self):
+        self.set(ntfy="off", ifttt="off")
+        r = self.post("/searches/gpu-3060/reactivate", confirm="yes")
+        self.assertIn("Credits are spent again once the IFTTT applet is switched on", r.body)
+        self.assertNotIn("still spends credits", r.body)
+
     def test_unknown_search_is_404(self):
         self.assertEqual(self.post("/searches/nope/deactivate", confirm="yes").status, 404)
         self.assertEqual(self.runner.calls, [])

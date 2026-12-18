@@ -30,6 +30,16 @@ def _crash(app, req, sess):
     raise RuntimeError("secret detail")
 
 
+@route("GET", r"/t/whoami")
+def _whoami(app, req, sess):
+    return Response(body="no session" if sess is None else "session")
+
+
+@route("GET", r"/api/t/whoami")
+def _api_whoami(app, req, sess):
+    return Response(body="no session" if sess is None else "session")
+
+
 class AppTest(DashCase):
     def test_health_is_public(self):
         r = self.request("GET", "/api/health")
@@ -84,6 +94,17 @@ class AppTest(DashCase):
         self.assertEqual((h["X-Frame-Options"], h["Cache-Control"], h["X-Content-Type-Options"]),
                          ("DENY", "no-store", "nosniff"))
         self.assertIn("default-src 'self'", h["Content-Security-Policy"])
+
+    def test_errors_before_routing_get_security_headers(self):
+        for r in [self.post("/t/boom", csrf="wrong"), self.get("/t/nope")]:
+            h = dict(r.headers)
+            self.assertEqual((h["X-Frame-Options"], h["Cache-Control"]), ("DENY", "no-store"))
+
+    def test_page_with_cookie_and_bearer_keeps_the_session(self):
+        r = self.request("GET", "/t/whoami", headers={"cookie": "sid=" + self.sess.sid,
+                                                      "authorization": "Bearer " + DASH_TOKEN})
+        self.assertEqual((r.status, r.body), (200, "session"))
+        self.assertEqual(self.api("GET", "/api/t/whoami").body, "no session")
 
     def test_logout(self):
         self.assertEqual(self.post("/logout").status, 303)

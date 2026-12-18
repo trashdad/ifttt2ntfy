@@ -11,8 +11,11 @@ from ntfy_pathway.admin import AdminError, USER_RE, run_ntfy
 from ntfy_pathway.config import ConfigError, Settings
 from ntfy_pathway.jobqueue import cancel_pending, enqueue
 from ntfy_pathway.pathway import Pathway
-from ntfy_pathway.publish import TOPIC_RE
 from ntfy_pathway.state import get_entry, load_state, update_entry
+
+# A topic that goes into the ntfy command line must start with a letter or digit,
+# so a value like --reset or -r can never be read as an option.
+ARG_TOPIC_RE = r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
 
 
 @dataclass(frozen=True)
@@ -28,11 +31,11 @@ class ToggleResult:
 def deny_access(settings: Settings, user: str, topic: str, *, runner: Callable = subprocess.run) -> None:
     """Run `ntfy access <user> <topic> deny`.
 
-    Raises ValueError before any runner call unless user matches USER_RE and topic matches TOPIC_RE.
+    Raises ValueError before any runner call unless user matches USER_RE and topic matches ARG_TOPIC_RE.
     """
     if not re.fullmatch(USER_RE, user):
         raise ValueError(f"invalid user name: {user!r}")
-    if not re.fullmatch(TOPIC_RE, topic):
+    if not re.fullmatch(ARG_TOPIC_RE, topic):
         raise ValueError(f"invalid topic: {topic!r}")
 
     run_ntfy(settings, ["access", user, topic, "deny"], runner=runner)
@@ -41,11 +44,11 @@ def deny_access(settings: Settings, user: str, topic: str, *, runner: Callable =
 def reset_access(settings: Settings, user: str, topic: str, *, runner: Callable = subprocess.run) -> None:
     """Run `ntfy access --reset <user> <topic>`.
 
-    Raises ValueError before any runner call unless user matches USER_RE and topic matches TOPIC_RE.
+    Raises ValueError before any runner call unless user matches USER_RE and topic matches ARG_TOPIC_RE.
     """
     if not re.fullmatch(USER_RE, user):
         raise ValueError(f"invalid user name: {user!r}")
-    if not re.fullmatch(TOPIC_RE, topic):
+    if not re.fullmatch(ARG_TOPIC_RE, topic):
         raise ValueError(f"invalid topic: {topic!r}")
 
     run_ntfy(settings, ["access", "--reset", user, topic], runner=runner)

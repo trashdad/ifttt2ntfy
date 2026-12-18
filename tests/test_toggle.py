@@ -85,3 +85,20 @@ class ToggleTest(TmpCase):
             with self.assertRaises(ValueError):
                 deny_access(self.s, user, topic, runner=self.r)
         self.assertEqual(self.r.calls, [])
+
+    def test_reset_and_deny_refuse_option_like_topics(self):
+        for topic in ["--reset", "-r", "-", "ift-gpu-3060\n"]:
+            with self.assertRaises(ValueError):
+                reset_access(self.s, "ifttt", topic, runner=self.r)
+            with self.assertRaises(ValueError):
+                deny_access(self.s, "ifttt", topic, runner=self.r)
+        self.assertEqual(self.r.calls, [])
+
+    def test_deactivate_still_queues_when_ssh_cannot_start(self):
+        def no_ssh(cmd, **kw):
+            raise FileNotFoundError(2, "No such file or directory", "ssh")
+        update_entry(self.sp, "gpu-3060", ifttt="on", **APPLET)
+        res = self.go(deactivate, no_ssh)
+        self.assertEqual((res.ntfy_ok, res.ntfy_error), (False, "could not run ssh: No such file or directory"))
+        self.assertEqual(self.state(), ("on", "pending_off"))
+        self.assertEqual(len(list_jobs(self.q, "pending")), 1)

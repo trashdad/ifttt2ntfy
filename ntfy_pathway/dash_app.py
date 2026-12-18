@@ -192,7 +192,7 @@ def handle(app: App, req: Request) -> Response:
     if response is None and req.method == "POST" and not bearer:
         supplied = req.form().get("csrf", "") or req.headers.get("x-csrf-token", "") or ""
         if not csrf_ok(sess, supplied):
-            return _error(app, req, "csrf token missing or wrong", 403)
+            response = _error(app, req, "csrf token missing or wrong", 403)
 
     # 4. Logout.
     if response is None and req.method == "POST" and req.path == "/logout":
@@ -207,10 +207,10 @@ def handle(app: App, req: Request) -> Response:
             match = pattern.fullmatch(req.path)
             if match is None:
                 continue
-            response = _run_route(fn, app, req, sess if not bearer else None, match.groups())
+            response = _run_route(fn, app, req, None if (bearer and api) else sess, match.groups())
             break
         else:
-            return _error(app, req, "not found", 404)
+            response = _error(app, req, "not found", 404)
 
     # 7. Security headers on every response.
     return Response(response.status, response.body, response.content_type,

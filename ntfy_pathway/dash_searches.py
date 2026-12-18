@@ -104,7 +104,10 @@ def _toggle_lines(app: App, pathway, result, *, label: str, switched: str) -> li
     if result.job_id:
         lines.append(f"Job id: {esc(result.job_id)}")
 
-    lines.append(f"IFTTT still spends credits until the applet is switched {switched}")
+    if switched == "off":
+        lines.append("IFTTT still spends credits until the applet is switched off")
+    else:
+        lines.append("Credits are spent again once the IFTTT applet is switched on")
     entry = get_entry(load_state(app.state_path), pathway.name)
     applet_url = entry["applet_url"] or APPLET_DEFAULT_URL
     lines.append(f'<a href="{esc(applet_url)}">Open applet</a>')

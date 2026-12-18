@@ -55,6 +55,8 @@ def run_ntfy(
         result = runner(cmd, input=stdin, capture_output=True, text=True, check=False, timeout=30)
     except subprocess.TimeoutExpired:
         raise AdminError("ssh timed out after 30s")
+    except OSError as e:
+        raise AdminError(f"could not run ssh: {e.strerror or type(e).__name__}") from e
     output = (result.stdout or "") + (result.stderr or "")
     if result.returncode != 0:
         lines = [ln.strip() for ln in (result.stderr or "").splitlines() if ln.strip()]
