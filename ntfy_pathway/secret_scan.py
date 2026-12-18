@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 import re
-from typing import Mapping
+import subprocess
+import sys
+from pathlib import Path
+from typing import Mapping, Sequence, TextIO
 from urllib.parse import urlsplit
 
 TOKEN_RE = re.compile(r"tk_[A-Za-z0-9]{29}")
@@ -72,3 +75,69 @@ def find_leaks(text: str, blocked: Mapping[str, str]) -> list[str]:
             leaks.append(label)
 
     return leaks
+
+
+def main(argv: Sequence[str] | None = None, *, cwd: Path | None = None,
+         out: TextIO = sys.stdout) -> int:
+    """Scan git-tracked (or staged) files for secrets. Returns 0 when clean, 1 when leaks found."""
+    from ntfy_pathway.config import parse_env_file
+
+    if argv is None:
+        argv = []
+    cwd = Path(cwd) if cwd else Path.cwd()
+
+    # Load environment for blocked values
+    env_path = cwd / ".env"
+    env = parse_env_file(env_path)
+    blocked = blocked_values(env)
+
+    # Determine which files to scan
+    all_mode = "--all" in argv
+    if all_mode:
+        result = subprocess.run(
+            ["git", "ls-files"],
+            cwd=cwd, capture_output=True, text=True, check=True
+        )
+        files = [f.strip() for f in result.stdout.split("\n") if f.strip()]
+    else:
+        result = subprocess.run(
+            ["git", "diff", "--cached", "--name-only", "--diff-filter=ACM"],
+            cwd=cwd, capture_output=True, text=True, check=True
+        )
+        files = [f.strip() for f in result.stdout.split("\n") if f.strip()]
+
+    # Scan each file
+    leaks: list[tuple[str, str]] = []
+    for fpath in files:
+        abs_path = cwd / fpath
+        try:
+            if all_mode:
+                text = abs_path.read_text(encoding="utf-8", errors="replace")
+            else:
+                # Staged files: use git show to get staged content
+                result = subprocess.run(
+                    ["git", "show", f":{fpath}"],
+                    cwd=cwd, capture_output=True, check=True
+                )
+                text = result.stdout.decode("utf-8", errors="replace")
+            
+            file_leaks = find_leaks(text, blocked)
+            for label in file_leaks:
+                leaks.append((fpath, label))
+        except (OSError, subprocess.CalledProcessError):
+            # Skip files that can't be read
+            pass
+
+    # Output results
+    for path, label in leaks:
+        print(f"{path}: {label}", file=out)
+
+    if leaks:
+        print(f"secret scan: {len(leaks)} problem(s); commit blocked", file=out)
+        return 1
+    
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
