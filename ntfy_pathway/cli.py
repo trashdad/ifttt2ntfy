@@ -1,4 +1,4 @@
-"""Command-line interface: render and send."""
+"""Command-line interface: render, send, provision and selftest."""
 from __future__ import annotations
 
 import argparse
@@ -9,10 +9,10 @@ import urllib.request
 from pathlib import Path
 from typing import Callable, Mapping, Sequence, TextIO
 
-from ntfy_pathway.admin import AdminError
+from ntfy_pathway.admin import AdminError, provision
 from ntfy_pathway.config import ConfigError, load_settings, read_token
-from ntfy_pathway.pathway import load_pathway, render
-from ntfy_pathway.publish import PublishError, send
+from ntfy_pathway.pathway import HOSTILE_SAMPLE, fill, load_pathway, render
+from ntfy_pathway.publish import PublishError, post_raw, send
 
 WARNING = "warning: output contains a secret token; do not commit or paste it anywhere public"
 
@@ -36,6 +36,15 @@ def _make_parser() -> argparse.ArgumentParser:
     p_render = sub.add_parser("render", help="render a pathway to IFTTT applet JSON")
     p_render.add_argument("pathway", metavar="PATHWAY")
     p_render.add_argument("--out", help="write JSON to FILE instead of stdout")
+
+    p_provision = sub.add_parser("provision", help="provision a scoped ntfy user")
+    p_provision.add_argument("user")
+    p_provision.add_argument("--prefix", required=True)
+    p_provision.add_argument("--read", action="store_true", help="grant read-only access")
+    p_provision.add_argument("--rotate", action="store_true", help="replace token or rotate password")
+
+    p_selftest = sub.add_parser("selftest", help="publish a hostile-titled test message via a pathway")
+    p_selftest.add_argument("pathway", metavar="PATHWAY")
     return parser
 
 
@@ -62,7 +71,54 @@ def cmd_render(args: argparse.Namespace, settings, *, runner, opener) -> int:
     return 0
 
 
-_COMMANDS = {"send": cmd_send, "render": cmd_render}
+def cmd_provision(args: argparse.Namespace, settings, *, runner, opener) -> int:
+    result = provision(settings, args.user, args.prefix, read=args.read, rotate=args.rotate,
+                       runner=runner)
+    if args.read:
+        if result.password is not None:
+            print(f"user {result.user}: {result.permission} on {result.pattern}; "
+                  f"password (shown once): {result.password}", file=args._stdout)
+        else:
+            print(f"user {result.user}: {result.permission} on {result.pattern}; "
+                  "password unchanged (use --rotate for a new one)", file=args._stdout)
+    else:
+        print(f"user {result.user}: {result.permission} on {result.pattern}; "
+              f"token saved to {result.token_path}", file=args._stdout)
+    return 0
+
+
+def cmd_selftest(args: argparse.Namespace, settings, *, runner, opener) -> int:
+    pathway = load_pathway(Path(args.pathway))
+    token = read_token(settings, pathway.publisher or settings.ifttt_user)
+    data = render(pathway, settings, token)
+    fields = data["action"]["fields"]
+    url = fill(fields["url"], HOSTILE_SAMPLE)
+    headers = {}
+    for line in fill(fields["additional_headers"], HOSTILE_SAMPLE).split("\n"):
+        k, _, v = line.partition(": ")
+        headers[k] = v
+    body = fill(fields["body"], HOSTILE_SAMPLE)
+    reply = post_raw(url, body, headers, opener=opener)
+
+    checks: list[tuple[str, object, object]] = [
+        ("title", HOSTILE_SAMPLE["Title"], reply.get("title")),
+        ("click", HOSTILE_SAMPLE["PostURL"], reply.get("click")),
+    ]
+    actions = reply.get("actions") or []
+    if len(actions) != 2:
+        checks.append(("actions", 2, len(actions)))
+    elif not actions[1].get("url", "").endswith("?to=" + HOSTILE_SAMPLE["Author"]):
+        checks.append(("actions", f"*?to={HOSTILE_SAMPLE['Author']}", actions[1].get("url", "")))
+    for field, expected, got in checks:
+        if expected != got:
+            print(f"MISMATCH: {field}: expected {expected} got {got}", file=args._stdout)
+            return 1
+    print(f"OK: ntfy accepted the hostile title (message {reply.get('id')})", file=args._stdout)
+    return 0
+
+
+_COMMANDS = {"send": cmd_send, "render": cmd_render,
+             "provision": cmd_provision, "selftest": cmd_selftest}
 
 
 def main(argv: Sequence[str] | None = None, *,
