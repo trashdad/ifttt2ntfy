@@ -57,12 +57,13 @@ def run_ntfy(
         raise AdminError("ssh timed out after 30s")
     output = (result.stdout or "") + (result.stderr or "")
     if result.returncode != 0:
-        raise AdminError(result.stderr)
+        lines = [ln.strip() for ln in (result.stderr or "").splitlines() if ln.strip()]
+        raise AdminError(lines[-1] if lines else f"remote command failed (exit {result.returncode})")
     return output
 
 
-USER_RE = r"^[A-Za-z0-9_-]{1,32}$"
-PREFIX_RE = r"^[a-z0-9_-]{1,40}$"
+USER_RE = r"^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$"
+PREFIX_RE = r"^[a-z0-9][a-z0-9_-]{0,39}$"
 
 _TOKEN_RE = re.compile(r"tk_[A-Za-z0-9]+")
 
@@ -86,9 +87,9 @@ def provision(settings: Settings, user: str, prefix: str, *, read: bool = False,
     rotating. Raises ValueError for a user or prefix not matching its regex, before
     any runner call, and AdminError on remote failure.
     """
-    if not re.match(USER_RE, user):
+    if not re.fullmatch(USER_RE, user):
         raise ValueError(f"invalid user name: {user!r}")
-    if not re.match(PREFIX_RE, prefix):
+    if not re.fullmatch(PREFIX_RE, prefix):
         raise ValueError(f"invalid topic prefix: {prefix!r}")
 
     permission = "read-only" if read else "write-only"

@@ -69,3 +69,27 @@ class ProvisionTest(TmpCase):
         with self.assertRaisesRegex(AdminError, "something broke"):
             provision(self.s, "bot1", "bot1",
                       runner=FakeRunner(returncode=1, stderr="error: something broke"))
+
+    def test_provision_rejects_newline_and_option_like_names(self):
+        r = FakeRunner()
+        for user, prefix in [("bot1\n", "ift"), ("bot1", "ift\n"), ("--reset", "ift"),
+                             ("-r", "ift"), ("bot1", "-x"), ("bot1", "--reset")]:
+            with self.assertRaises(ValueError):
+                provision(self.s, user, prefix, runner=r)
+        self.assertEqual(r.calls, [])
+
+    def test_provision_accepts_inner_dash_and_underscore(self):
+        r = FakeRunner({"user list": ""})
+        res = provision(self.s, "bot-1_a", "ift_x-y", read=True, runner=r)
+        self.assertEqual(res.pattern, "ift_x-y-*")
+        self.assertIn("access bot-1_a 'ift_x-y-*' read-only", remote(r)[2])
+
+    def test_remote_failure_message_is_one_line(self):
+        cases = [("Warning: Permanently added 'ntfy-host' to the list of known hosts.\r\n"
+                  "error: user bot1 already exists\r\n", "error: user bot1 already exists"),
+                 ("", "remote command failed (exit 255)")]
+        for stderr, expected in cases:
+            with self.assertRaises(AdminError) as cm:
+                provision(self.s, "bot1", "bot1",
+                          runner=FakeRunner(returncode=255, stderr=stderr))
+            self.assertEqual(str(cm.exception), expected)

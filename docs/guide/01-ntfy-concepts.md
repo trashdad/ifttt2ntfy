@@ -18,7 +18,7 @@ ntfy is a message relay you run yourself: something sends a short message to a n
 
 ## Try it once
 
-Publishing is a plain HTTP request, so you can test it two ways. Run either command in the project folder, with your ntfy server's token set as the `NTFY_TOKEN` environment variable.
+Publishing is a plain HTTP request, so you can test it two ways. Both use the `ifttt` user's token, which `python -m ntfy_pathway provision ifttt --prefix ift` saves in `secrets/ifttt.env` (the kit's `send` command reads it from there). Run the commands in the project folder. A notification appears only on a phone or browser already subscribed to `ift-gpu-3060` ([Guide 03](03-phone.md), [Guide 04](04-web.md)); until then, the terminal output shows that the server accepted the message.
 
 1. With the kit's own command:
 
@@ -26,15 +26,15 @@ Publishing is a plain HTTP request, so you can test it two ways. Run either comm
    python -m ntfy_pathway send ift-gpu-3060 "It works" --title "Hello"
    ```
 
-   What you should see: your phone shows a notification titled "Hello".
+   What you should see: the terminal prints `sent <id>`, and a subscribed phone shows a notification titled "Hello".
 
-2. Or directly with `curl` (the same request the kit sends):
+2. Or directly with `curl` (the same request the kit sends). First run `. secrets/ifttt.env` (a dot, a space, then the file name), which loads the token into the shell variable `NTFY_TOKEN`:
 
    ```
    curl -H "Authorization: Bearer $NTFY_TOKEN" -d "It works" "https://ntfy.example.com/ift-gpu-3060?title=Hello"
    ```
 
-   What you should see: your phone shows a notification titled "Hello" again, and the terminal prints the server's reply.
+   What you should see: the terminal prints the server's reply, one line of JSON starting `{"id":`, and a subscribed phone shows a second notification titled "Hello".
 
 ## Who may do what
 

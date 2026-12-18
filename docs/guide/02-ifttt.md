@@ -51,7 +51,7 @@ The search uses Reddit's own search syntax:
 Always preview a search before using it:
 
 1. Open `https://www.reddit.com/r/<names joined with +>/search/?q=<search>&restrict_sr=1&sort=new&t=week` with your subreddits and search filled in — for the first search: `https://www.reddit.com/r/hardwareswap+homelabsales/search/?q=title:(3060 OR rtx3060) NOT title:ti&restrict_sr=1&sort=new&t=week`.
-2. Count the posts from the last week. That count is your budget estimate: multiply by 150.5 and round (see the table above), and compare it with the 20,000-credit pool.
+2. Count the posts from the last week. That count is your budget estimate: multiply by 150.5 and round (see the table above). Add the result to the monthly cost of your other searches and keep the total under this kit's budget, `IFTTT_MONTHLY_BUDGET` in `.env` (8,000 credits a month unless you change it); the rest of the 20,000-credit pool stays free for your other applets.
 3. Note how many of them are "wanted" posts (`[W]`) rather than listings you would buy from — those will alert you too.
 
 ## The action, field by field

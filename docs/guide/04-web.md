@@ -6,19 +6,19 @@ This guide gets deal alerts into your browser, for readers who have never used n
 
 1. Open your ntfy server address in a browser.
 
-   What you should see: the ntfy page for your server, with no topics listed yet, because this browser is not logged in.
+   What you should see: the ntfy page for your server, with no topics listed yet.
 
-2. Log in as `phone`, with the password from [Guide 03](03-phone.md), section "Before you start: get a login".
-
-   What you should see: your topics, read-only. This same user is what the phone app logs in with, so nothing new is created here.
-
-3. Click **Subscribe to topic**, type:
+2. Click **Subscribe to topic**, type:
 
    ```
    ift-gpu-3060
    ```
 
    and click **Subscribe**.
+
+   What you should see: a **Login required** box, because your server refuses anyone who is not logged in. ntfy never lists topics by itself; you subscribe to each one by its name.
+
+3. Enter user `phone` and the password from [Guide 03](03-phone.md), section "Before you start: get a login", then click **Login**. This is the same user the phone app logs in with, so nothing new is created here.
 
    What you should see: the topic appears in the list on the left, and whatever is published to it shows up on the right.
 
@@ -52,7 +52,7 @@ The ntfy page can run as its own window instead of a tab, which keeps it out of 
 
 ## Limits
 
-- The browser or the installed app only notifies **while it is running**. Close it, or shut the computer, and alerts published in the meantime are not shown to you; ntfy keeps them on the server, and they are there when you open the page again.
+- The browser or the installed app only notifies **while it is running**. Close it, or shut the computer, and alerts published in the meantime are not shown to you; ntfy keeps them on the server for a while (12 hours by default), and they appear when you open the page again within that time.
 - For alerts when the computer is off, use the phone app ([Guide 03](03-phone.md)) or email ([Guide 05](05-email.md)).
 - The page shows only what the `phone` user may read: the topics starting `ift-`. Anything else on the server is invisible to this login.
 
@@ -79,4 +79,4 @@ The ntfy page can run as its own window instead of a tab, which keeps it out of 
 
    If desktop notifications are allowed, a notification with the same two lines also pops up.
 
-If the page shows it, the chain from IFTTT to your server works and this browser can read it; everything after this point is the IFTTT applet doing the sending (see [Guide 02](02-ifttt.md), section "Seeing what happened").
+If the page shows it, the chain from your server to this browser works. This test does not go through IFTTT; real alerts also need the IFTTT applet (see [Guide 02](02-ifttt.md), section "Seeing what happened").
