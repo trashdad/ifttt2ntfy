@@ -8,9 +8,7 @@ from tests.helpers import TmpCase, make_settings
 
 P = Path("pathways/gpu-3060.toml")
 URL = ("https://ntfy.example.com/ift-gpu-3060?title=<<<{{Title}}>>>&click=<<<{{PostURL}}>>>"
-       "&priority=5&tags=rotating_light&actions=view%2C%20Open%20post%2C%20<<<{{PostURL}}>>>"
-       "%3B%20view%2C%20Message%20seller%2C%20https%3A%2F%2Fwww.reddit.com%2Fmessage%2Fcompose"
-       "%2F%3Fto%3D<<<{{Author}}>>>")
+       "&priority=5&tags=rotating_light&actions=view%2C%20Open%20post%2C%20<<<{{PostURL}}>>>")
 
 
 class RenderTest(TmpCase):
@@ -50,6 +48,12 @@ class RenderTest(TmpCase):
             "additional_headers": "Authorization: Bearer tk_TEST",
             "body": "u/{{Author}} · r/{{Subreddit}}"})
 
+    def test_render_has_only_open_post_action(self):
+        url = self.fields()["url"]
+        self.assertIn("Open%20post", url)
+        self.assertNotIn("Message", url)
+        self.assertNotIn("compose", url)
+
     def test_render_email_header(self):
         p = replace(load_pathway(P), email=True)
         f = self.fields(p, make_settings(self.tmp, alert_email="you@example.com"))
@@ -71,7 +75,6 @@ class RenderTest(TmpCase):
         self.assertEqual(q["title"], [HOSTILE_SAMPLE["Title"]])
         self.assertEqual(q["click"], [HOSTILE_SAMPLE["PostURL"]])
         self.assertEqual(q["actions"], [
-            "view, Open post, https://www.reddit.com/r/hardwareswap/comments/abc123/selftest/; "
-            "view, Message seller, https://www.reddit.com/message/compose/?to=Some_Seller-42"])
+            "view, Open post, https://www.reddit.com/r/hardwareswap/comments/abc123/selftest/"])
         self.assertEqual(body, "u/Some_Seller-42 · r/hardwareswap")
         self.assertNotIn("{{", url + body)

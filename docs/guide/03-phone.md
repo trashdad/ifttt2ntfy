@@ -85,7 +85,9 @@ This login is read-only over every topic starting `ift-`, which is exactly what 
 
    What you should see: the topic appears in the app's list, and alerts arrive.
 
-Alerts are instant on iPhone because the server wakes the app through the public ntfy.sh service, which then fetches the message from your server. If alerts only appear when you open the app, the wake-up is not happening: the server's `NTFY_UPSTREAM_BASE_URL` or `NTFY_BASE_URL` setting is missing (see the "Server settings that matter" table in [Guide 01](01-ntfy-concepts.md)). Action buttons may not show on iPhone; tapping the alert itself opens the post.
+Alerts are instant on iPhone because the server wakes the app through the public ntfy.sh service, which then fetches the message from your server. If alerts only appear when you open the app, the wake-up is not happening: the server's `NTFY_UPSTREAM_BASE_URL` or `NTFY_BASE_URL` setting is missing (see the "Server settings that matter" table in [Guide 01](01-ntfy-concepts.md)).
+
+Reddit alerts have one button, **Open post**, which opens the thread. If the button is hidden on iPhone, tap the alert itself to open the thread. On swap subreddits, comment in the thread first, then message the seller from Reddit.
 
 ## Test it
 

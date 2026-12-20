@@ -111,12 +111,10 @@ flowchart TB
 ```
 🚨 [USA-TX] [H] EVGA RTX 3060 12GB XC [W] PayPal, Local Cash
 u/someseller · r/hardwareswap
-[ Open post ]  [ Message seller ]
+[ Open post ]
 ```
 
-- **Tap the alert** (or its **Open post** button): opens the Reddit post in your browser so you can read the full listing.
-- **Message seller**: starts a Reddit message to the post's author, `u/someseller`, so you can ask whether it is still available.
-- Note that r/hardwareswap asks you to comment publicly on the post before messaging the seller; the button saves you the trip, but the comment is still required there.
+The alert has one button, **Open post**, which opens the Reddit thread. Tapping the alert itself opens the same thread. On swap subreddits, comment in the thread first, then message the seller from Reddit.
 
 ## 4. One alert's journey
 
@@ -246,7 +244,7 @@ The dashboard is not needed for alerts to arrive. It is the quick way to switch 
 1. Follow [Install it on the Linux server](docs/guide/06-dashboard.md#install-it-on-the-linux-server) using the private [settings](#prepare-the-project) and [sender token](#create-the-two-logins). The service log should include `dashboard listening on` followed by the configured address.
 2. On the server, run `systemctl --user status ifttt2ntfy-dashboard`. Look for `active (running)`.
 3. Open the dashboard address from the installation guide and enter the dashboard token created there. If you forget the token, the login page shows a command that prints it. Click **Log in** to see **Searches**.
-4. When a new post matches, look for the [listing title, author and subreddit](#3-what-an-alert-looks-like) on your phone. Tap **Open post** to read the listing on Reddit. On r/hardwareswap, comment publicly before using **Message seller**.
+4. When a new post matches, look for the [listing title, author and subreddit](#3-what-an-alert-looks-like) on your phone. Tap **Open post** to open the thread. On swap subreddits, comment in the thread first, then message the seller from Reddit.
 
 ## 6. Day to day
 

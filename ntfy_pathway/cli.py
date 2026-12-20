@@ -137,11 +137,16 @@ def cmd_selftest(args: argparse.Namespace, settings, *, runner, opener, environ)
         ("title", HOSTILE_SAMPLE["Title"], reply.get("title")),
         ("click", HOSTILE_SAMPLE["PostURL"], reply.get("click")),
     ]
-    actions = reply.get("actions") or []
-    if len(actions) != 2:
-        checks.append(("actions", 2, len(actions)))
-    elif not actions[1].get("url", "").endswith("?to=" + HOSTILE_SAMPLE["Author"]):
-        checks.append(("actions", f"*?to={HOSTILE_SAMPLE['Author']}", actions[1].get("url", "")))
+    actions = reply.get("actions")
+    if not isinstance(actions, list) or len(actions) != 1 or not isinstance(actions[0], dict):
+        checks.append(("actions", "one Open post action", "invalid or missing actions"))
+    else:
+        action = actions[0]
+        checks.extend([
+            ("actions.action", "view", action.get("action")),
+            ("actions.label", "Open post", action.get("label")),
+            ("actions.url", HOSTILE_SAMPLE["PostURL"], action.get("url")),
+        ])
     for field, expected, got in checks:
         if expected != got:
             print(f"MISMATCH: {field}: expected {expected} got {got}", file=args._stdout)

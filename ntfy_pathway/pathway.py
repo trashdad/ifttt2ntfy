@@ -11,8 +11,6 @@ from urllib.parse import quote
 from ntfy_pathway.config import ConfigError, Settings
 from ntfy_pathway.publish import TOPIC_RE
 
-MESSAGE_URL = "https://www.reddit.com/message/compose/?to={author}"
-
 HOSTILE_SAMPLE: dict[str, str] = {
     "Title": 'SELFTEST [USA-NY] [H] RTX 3060 12GB "Like New" & 27" monitor #1 + 50% off 🖥️ [W] PayPal',
     "PostURL": "https://www.reddit.com/r/hardwareswap/comments/abc123/selftest/",
@@ -145,14 +143,7 @@ def render(pathway: Pathway, settings: Settings, token: str) -> dict:
     params.append("priority=" + str(pathway.priority))
     if pathway.tags:
         params.append("tags=" + quote(",".join(pathway.tags), safe=""))
-    actions_value = ("view, Open post, <<<{{PostURL}}>>>; view, Message seller, "
-                     + MESSAGE_URL.replace("{author}", "<<<{{Author}}>>>"))
-    # Encode static text but preserve ingredient slots raw
-    parts = re.split(r"(<<<\{\{\w+\}\}>>>)", actions_value)
-    encoded_actions = "".join(
-        p if p.startswith("<<<{{") else quote(p, safe="") for p in parts
-    )
-    params.append("actions=" + encoded_actions)
+    params.append("actions=" + quote("view, Open post, ", safe="") + "<<<{{PostURL}}>>>")
 
     url = settings.base_url + "/" + pathway.topic + "?" + "&".join(params)
 

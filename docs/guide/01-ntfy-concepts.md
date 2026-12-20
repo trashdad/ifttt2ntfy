@@ -75,7 +75,7 @@ An **access rule** is user + topic pattern + permission, where the permission is
 | priority | 1–5 (1 silent … 3 normal … 5 urgent, can break through Do Not Disturb if you allow it) |
 | tags | short words that become emoji, e.g. `rotating_light` → 🚨 |
 | click | the link opened when you tap the notification |
-| actions | up to three buttons, e.g. "Open post" and "Message seller" |
+| actions | one **Open post** button for Reddit alerts |
 
 ## How it reaches the phone
 
@@ -89,8 +89,10 @@ ift-gpu-3060                         ntfy.example.com
 ----------------------------------------------------
 🚨 [USA-TX] [H] EVGA RTX 3060 12GB XC [W] PayPal
 u/someseller · r/hardwareswap              2 min ago
-[ Open post ]  [ Message seller ]
+[ Open post ]
 ```
+
+The alert has one button, **Open post**, which opens the Reddit thread. Tapping the alert itself opens the same thread. On swap subreddits, comment in the thread first, then message the seller from Reddit.
 
 ## Server settings that matter
 
