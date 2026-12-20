@@ -22,9 +22,27 @@ class RenderTest(TmpCase):
         self.assertEqual(r["trigger"], {"service_slug": "reddit", "slug": "new_post_in_subreddit",
                                         "fields": {"subreddit": "hardwareswap+homelabsales",
                                                    "query": "title:(3060 OR rtx3060) NOT title:ti",
-                                                   "nsfw": "any", "media_type": "any"}})
+                                                   "nsfw": "include", "media_type": "any"}})
         self.assertEqual(r["name"], "Reddit gpu-3060 → ntfy ift-gpu-3060")
         self.assertEqual(r["description"], "Used RTX 3060 12GB listings on swap subreddits")
+
+    def test_render_nsfw_include_by_default(self):
+        r = render(load_pathway(P), self.s, "tk_TEST")
+        self.assertEqual(r["trigger"]["fields"]["nsfw"], "include")
+
+    def test_render_nsfw_options(self):
+        path = self.tmp / "search.toml"
+        for value, expected in [("include", "include"), ("exclude", "exclude"), ("any", "include")]:
+            with self.subTest(value=value):
+                path.write_text(P.read_text(encoding="utf-8") + f'\nnsfw = "{value}"\n', encoding="utf-8")
+                r = render(load_pathway(path), self.s, "tk_TEST")
+                self.assertEqual(r["trigger"]["fields"]["nsfw"], expected)
+
+    def test_render_rejects_bad_nsfw(self):
+        path = self.tmp / "search.toml"
+        path.write_text(P.read_text(encoding="utf-8") + '\nnsfw = "maybe"\n', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "nsfw"):
+            load_pathway(path)
 
     def test_render_action(self):
         self.assertEqual(self.fields(), {

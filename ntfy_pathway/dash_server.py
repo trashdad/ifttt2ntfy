@@ -5,6 +5,7 @@ import getpass
 import ipaddress
 import shlex
 import socket
+import sys
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -12,6 +13,7 @@ from typing import Callable, Mapping
 
 from ntfy_pathway.config import ConfigError, load_settings, merged_env
 from ntfy_pathway.dash_app import App, Request, handle
+from ntfy_pathway.dash_auth import Sessions
 
 # Import route modules for their side effect
 from ntfy_pathway import dash_searches, dash_new, dash_queue, dash_setup, dash_static  # noqa: F401
@@ -59,7 +61,6 @@ def build_app(env_path: Path, root: Path, environ: Mapping[str, str] | None = No
     if len(token) < 24:
         raise ConfigError('DASHBOARD_TOKEN must be at least 24 characters; make one with: python3 -c "import secrets; print(secrets.token_urlsafe(24))"')
 
-    from ntfy_pathway.dash_auth import Sessions
     sessions = Sessions(token, store=root / "state" / "sessions.json")
     command = f"grep DASHBOARD_TOKEN {shlex.quote(str(env_path))}"
     try:
@@ -101,7 +102,7 @@ def make_handler(app: App) -> type[BaseHTTPRequestHandler]:
                 self.send_header("Content-Type", "text/plain; charset=utf-8")
                 self.end_headers()
                 self.wfile.write(str(e).encode("utf-8"))
-                self.log_message("%s %s 413", method, path)
+                self.log_message("%s %s %s", method, path, 413)
                 return
 
             body = self.rfile.read(body_len) if body_len > 0 else b""
@@ -126,9 +127,21 @@ def make_handler(app: App) -> type[BaseHTTPRequestHandler]:
 
             self.log_message("%s %s %s", method, path, response.status)
 
-        def log_message(self, format, *args):
-            """Override to log only method, path, and status (no query string or headers)."""
+        def log_request(self, code="-", size="-"):
+            """Suppress the default request line, which includes the query."""
             pass
+
+        def log_error(self, format, *args):
+            """Suppress raw HTTP diagnostics that can contain request data."""
+            pass
+
+        def send_error(self, code, message=None, explain=None):
+            super().send_error(code, message, explain)
+            path = getattr(self, "path", "-").partition("?")[0]
+            self.log_message("%s %s %s", self.command or "-", path, code)
+
+        def log_message(self, format, *args):
+            sys.stderr.write(format % args + "\n")
 
     return Handler
 

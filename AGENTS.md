@@ -93,7 +93,7 @@ Prefer the [dashboard](docs/guide/06-dashboard.md#install-it-on-the-linux-server
 
 ### By hand in IFTTT
 
-1. Under **If This**, select **Reddit** → **Any new post in subreddit**. Set **Subreddit** and **Search for** from the rendered [trigger fields](docs/guide/02-ifttt.md#the-trigger-field-by-field). Check that **Search for** shows your query.
+1. Under **If This**, select **Reddit** → **Any new post in subreddit**. Set **Subreddit**, **Search for** and **NSFW** from the rendered [trigger fields](docs/guide/02-ifttt.md#the-trigger-field-by-field). Check that **Search for** shows your query and **NSFW** is `include` (all matching posts) or `exclude` (skip NSFW posts).
 2. Under **Then That**, select **Webhooks** → **Make a web request**. Enter **URL**, **Method**, **Content Type**, **Additional Headers** and **Body** from the [action fields](docs/guide/02-ifttt.md#the-action-field-by-field). Check for `POST` and `text/plain`.
 3. Finish the applet in IFTTT. Open it under **My Applets** and check that its switch reads **Connected**.
 4. Record the applet with the `state set` command from step 6 of [By file](#by-file).

@@ -36,6 +36,7 @@ class Pathway:
     email: bool
     title_in: str
     publisher: str | None
+    nsfw: str = "include"
 
 
 def validate_pathway(p: Pathway) -> Pathway:
@@ -55,6 +56,8 @@ def validate_pathway(p: Pathway) -> Pathway:
         raise ValueError("priority: must be an int in 1-5")
     if p.title_in not in ("url", "header"):
         raise ValueError("title_in: must be 'url' or 'header'")
+    if p.nsfw not in ("include", "exclude"):
+        raise ValueError("nsfw: must be 'include' or 'exclude'")
     return p
 
 
@@ -99,6 +102,7 @@ def load_pathway(path: Path) -> Pathway:
     if "publisher" in data and data["publisher"] is not None and not isinstance(data["publisher"], str):
         raise ValueError("publisher: must be a string")
 
+    nsfw = data.get("nsfw", "include")
     return validate_pathway(Pathway(
         name=data["name"],
         description=data.get("description", ""),
@@ -110,6 +114,7 @@ def load_pathway(path: Path) -> Pathway:
         email=data.get("email", False),
         title_in=data.get("title_in", "url"),
         publisher=data.get("publisher"),
+        nsfw="include" if nsfw == "any" else nsfw,
     ))
 
 
@@ -166,7 +171,7 @@ def render(pathway: Pathway, settings: Settings, token: str) -> dict:
             "fields": {
                 "subreddit": "+".join(pathway.subreddits),
                 "query": pathway.query,
-                "nsfw": "any",
+                "nsfw": pathway.nsfw,
                 "media_type": "any",
             },
         },

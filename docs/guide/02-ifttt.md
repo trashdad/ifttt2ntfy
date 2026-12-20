@@ -34,7 +34,7 @@ The first search's trigger (`Reddit` → "Any new post in subreddit"), exactly a
 | --- | --- | --- |
 | Subreddit | `hardwareswap+homelabsales` | several names are joined with `+`, written without the `r/` prefix; IFTTT silently skips a name that does not exist, so a typo just means that subreddit is not watched |
 | Search for | `title:(3060 OR rtx3060) NOT title:ti` | the keyword filter; only matching posts cost credits (see the next two sections) |
-| NSFW | `any` | left at the default |
+| NSFW | `include` | Include all matching posts by default. Set `nsfw = "exclude"` in the pathway to skip NSFW posts. |
 | Media type | `any` | left at the default |
 
 ## Writing a search

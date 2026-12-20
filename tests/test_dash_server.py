@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 import socket
 import threading
@@ -12,6 +14,22 @@ from tests.helpers import DASH_TOKEN, CliCase, DashCase
 
 
 class ServerTest(DashCase):
+    def test_log_message_writes_method_path_status_only(self):
+        handler = object.__new__(make_handler(self.app))
+        with contextlib.redirect_stderr(io.StringIO()) as stderr:
+            handler.log_message("%s %s %s", "GET", "/api/health", 200)
+        self.assertEqual(stderr.getvalue(), "GET /api/health 200\n")
+
+    def test_request_log_omits_query_and_headers(self):
+        for method, status in [("GET", 200), ("PUT", 501)]:
+            with self.subTest(method=method):
+                request = mock.Mock()
+                request.makefile.return_value = io.BytesIO(
+                    f"{method} /api/health?detail=1 HTTP/1.0\r\nX-Test: value\r\n\r\n".encode())
+                with contextlib.redirect_stderr(io.StringIO()) as stderr:
+                    make_handler(self.app)(request, (), None)
+                self.assertEqual(stderr.getvalue(), f"{method} /api/health {status}\n")
+
     def start(self):
         server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(self.app))
         self.addCleanup(server.server_close)
